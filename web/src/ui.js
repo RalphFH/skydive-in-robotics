@@ -39,9 +39,13 @@
   const $ = (sel) => document.querySelector(sel);
   const params = new URLSearchParams(location.search);
   const trial = params.get('trial') === '1';
-  const compare = params.get('compare');
+  // Older bookmarks used a letter pair for the depth comparison.
+  const comparison = params.get('compare');
+  const compare = comparison === 'ac' ? 'depth' : comparison;
   const fixedCameras = trial && (params.get('depth') === 'dense' ||
-    (compare === 'ac' && (params.get('depth') || 'off') === 'off'));
+    (compare === 'depth' && (params.get('depth') || 'off') === 'off'));
+  const pairedTrial = fixedCameras && compare === 'depth';
+  const wristFirst = pairedTrial && params.get('first') === 'wrist';
   const icon = (name) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
   document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
   const rad = Math.PI / 180;
@@ -106,7 +110,7 @@
   let toastTimer,
     state,
     frame = 'world',
-    swapped = false,
+    swapped = wristFirst,
     inputs,
     gizmo,
     axisMode,
@@ -411,7 +415,7 @@
     showGrid(false);
   };
   function swap(on) {
-    if (fixedCameras && on) return;
+    if (fixedCameras && on !== wristFirst) return;
     gizmo.stop();
     swapped = on;
     SkydiveRecorder.event('cameras', { swapped });
@@ -465,8 +469,8 @@
       fsIcon();
     }
   });
-  // Reuse the same live controls. Never reset the scene, camera, frame or
-  // panel selection when going in or out of the screen-only layout.
+  // The manual simulator reuses its scene in Focus. Paired trials return
+  // to the task picker and start from a fresh scene on the next entry.
   const focusButton = $('#focusMode');
   const exitFocus = $('#exitFocus');
   const copySkydive = $('#copySkydive');
@@ -505,12 +509,27 @@
   const enterFocus = () => location.replace('#focus');
   focusButton.onclick = enterFocus;
   $('#tryFocus').onclick = enterFocus;
-  exitFocus.onclick = () => location.replace('#sim');
+  if (pairedTrial) {
+    exitFocus.title = 'Back to task selection (Esc)';
+    exitFocus.setAttribute('aria-label', exitFocus.title);
+  }
+  exitFocus.onclick = () => {
+    if (!pairedTrial) return location.replace('#sim');
+    if (recordTrial.dataset.mode !== 'idle' || $('dialog[open]')) {
+      toast('Finish recording and save your files before leaving Focus.');
+      return;
+    }
+    const setup = new URLSearchParams({
+      task: state.sceneId, depth: depthMode.value, first: wristFirst ? 'wrist' : 'fixed',
+    });
+    location.replace('trials.html#' + setup);
+  };
   window.addEventListener('hashchange', syncLayout);
   window.addEventListener('keydown', (event) => {
     if (
       event.key === 'Escape' &&
       !event.repeat &&
+      !$('dialog[open]') &&
       !exitFocus.hidden &&
       !event.target.matches('input[type="text"], textarea') &&
       !document.fullscreenElement
@@ -531,7 +550,7 @@
   function applyDepth() {
     const dense = depthMode.value === 'dense';
     document.body.classList.toggle('dense', dense);
-    document.body.classList.toggle('paired', dense || (compare === 'ac' && depthMode.value === 'off'));
+    document.body.classList.toggle('paired', dense || (compare === 'depth' && depthMode.value === 'off'));
     view.setDepth(depthMode.value);
   }
   depthMode.onchange = () => {
@@ -544,8 +563,8 @@
   const recordTrial = SkydiveRecorder.bind(copySkydive, api.getState, () => ({
     arms: 1, frame, axisMode, compact, swapped, trial, fixedCameras,
     depth: depthMode.value, jointDeg: jointStep.value,
-    ...(compare === 'ac' && document.body.classList.contains('paired')
-      ? { compare, group: depthMode.value === 'dense' ? 'C' : 'A' } : {}),
+    ...(compare === 'depth' && document.body.classList.contains('paired')
+      ? { compare, observation: depthMode.selectedOptions[0].textContent } : {}),
     ...(depthMode.value === 'dense' ? { depthRangesMm: view.depthRanges } : {}),
     translationMm: transStep.value, rotationDeg: rotStep.value,
   }));

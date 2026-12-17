@@ -447,7 +447,7 @@
         H = canvas.clientHeight;
       if (!W || !H) return;
       const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2400000 / (W * H)));
-      // Lock both projections to the API's 8:5 frame in A/C trials. Resizing
+      // Lock both projections to the API's 8:5 frame in paired trials. Resizing
       // may change sampling resolution, never camera distance or field of view.
       const frameUnits = (width, height) => Math.max(1, Math.floor(Math.min(width / 8, height / 5) * ratio));
       const units = frameUnits(W, H);

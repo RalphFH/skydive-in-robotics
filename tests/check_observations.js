@@ -1,4 +1,4 @@
-// Evaluate in a freshly opened A or C block trial. No robot commands or recording.
+// Evaluate in a freshly opened RGB or RGB + Depth trial. No robot commands or recording.
 (() => {
   'use strict';
   const check = (value, message) => { if (!value) throw new Error(message); };
@@ -7,7 +7,9 @@
   const dense = $('#depthMode').value === 'dense';
   check(document.body.classList.contains('fixed-cameras'), 'Expected a fixed-camera trial');
   check($('#depthMode').disabled && $('#swap').hidden, 'Observation controls still enabled');
-  const main = $('#mainView');
+  const wristFirst = new URLSearchParams(location.search).get('first') === 'wrist';
+  const [main, wrist] = wristFirst ? [$('#wristView'), $('#mainView')] : [$('#mainView'), $('#wristView')];
+  check($('#mainLabel').textContent === (wristFirst ? 'Wrist camera' : 'Fixed camera'), 'Wrong camera order');
   check(!main.classList.contains('orbit-control'), 'Orbit controls still enabled');
   check(!$('.depth-layer:not([hidden])'), 'Point observations exposed');
   const before = api.capture('main');
@@ -19,7 +21,7 @@
   main.dispatchEvent(new WheelEvent('wheel', { deltaY: 400 }));
   check(before === api.capture('main'), 'Gesture changed the external camera');
 
-  for (const rgb of [main, $('#wristView')]) {
+  for (const rgb of [main, wrist]) {
     const map = rgb.parentElement.querySelector('.dense-map');
     check(rgb.width * 5 === rgb.height * 8, 'Camera aspect changed');
     check(!!map.clientWidth === dense, 'Unexpected map visibility');
@@ -28,7 +30,7 @@
       check(map.clientWidth === rgb.clientWidth && map.clientHeight === rgb.clientHeight, 'Display sizes differ');
     }
   }
-  if (!dense) return { group: 'A' };
+  if (!dense) return { observation: 'RGB' };
 
   // Compare the visible GPU colors to the independent 16-bit readback. Render
   // at API resolution and allow for antialiasing on mesh silhouettes.
@@ -40,11 +42,11 @@
   try {
     const { depth } = api.observeRGBD();
     const ramp = [[253,231,73], [118,220,116], [21,184,181], [48,92,172], [24,23,63]];
-    const result = { group: 'C' };
-    for (const [name, parent, near, far] of [
-      ['main', '.viewport', 1200, 2200], ['wrist', '.wrist-panel', 40, 440],
+    const result = { observation: 'RGB + Depth' };
+    for (const [name, rgb, near, far] of [
+      ['main', main, 1200, 2200], ['wrist', wrist, 40, 440],
     ]) {
-      const map = $(parent + ' .dense-map');
+      const map = rgb.parentElement.querySelector('.dense-map');
       check(map.width === 640 && map.height === 400, 'Unexpected test dimensions');
       const pixels = map.getContext('2d').getImageData(0, 0, 640, 400).data;
       const raw = atob(depth[name].mm16le);

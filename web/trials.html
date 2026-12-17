@@ -3,136 +3,58 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Block placement · RGB and depth trials · Skydive</title>
+  <title>Choose a task · Skydive</title>
   <link rel="stylesheet" href="src/typography.css" />
-  <link rel="stylesheet" href="src/skydive-prompt.css?v=2" />
-  <link rel="stylesheet" href="src/trials.css?v=3" />
+  <link rel="stylesheet" href="src/trials.css?v=picker1" />
 </head>
 <body>
 <main>
   <header>
-    <p class="eyebrow">Skydive <span>/</span> Franka Panda</p>
-    <div class="row">
-      <h1>Block placement</h1>
-      <button class="primary" id="copy">Copy Skydive prompt</button>
-    </div>
-    <p>Compare RGB with and without depth. Both trials use the same prompt and a four-minute limit.</p>
+    <p>Skydive <span>/</span> Franka Panda</p>
+    <a id="log" href="trial-log.html" target="_blank" rel="noopener">Trial log
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
+    </a>
   </header>
-  <section aria-label="Choose a trial">
-    <div class="launch">
-      <a href="index.html?task=block&amp;trial=1&amp;compare=ac&amp;depth=off#focus" target="_blank" rel="noopener">
-        <img src="assets/block-rgb.webp" width="1120" height="700" alt="Color view from the fixed camera" />
-        <div><small>Group A</small><b>RGB only</b><span aria-hidden="true">↗</span></div>
-      </a>
-      <a href="index.html?task=block&amp;trial=1&amp;compare=ac&amp;depth=dense#focus" target="_blank" rel="noopener">
-        <img src="assets/block-depth.webp" width="1120" height="700" alt="Depth map of the same scene" />
-        <div><small>Group C</small><b>RGB + depth</b><span aria-hidden="true">↗</span></div>
-      </a>
+  <div class="intro" aria-live="polite">
+    <h1 id="title"></h1>
+    <p id="goal"></p>
+  </div>
+  <section aria-label="Camera preview" class="viewer">
+    <div class="frame">
+      <img id="preview" width="1120" height="700" alt="" />
+      <button id="swapPreview" hidden>
+        <img id="inset" width="1120" height="700" alt="" />
+        <span></span>
+      </button>
     </div>
-    <details>
-      <summary>View the shared prompt</summary>
-      <p id="prompt"></p>
-    </details>
-    <details>
-      <summary>How to record a trial</summary>
-      <ol>
-        <li>Open a fresh simulation for each trial. Keep the screen and window size the same. Both groups use a fixed camera and a wrist camera. Group C adds a live depth map beside each color view.</li>
-        <li>Select Record and share the simulation tab. When the button reads Waiting, send the shared prompt to a new Skydive session. The first arm or gripper command starts the recording and the timer.</li>
-        <li>Stop Skydive when the task ends or the timer reaches 04:00. Keep the scene visible for at least two seconds after release. Select Stop to download the video and JSON log. If no command arrived, select Waiting to save just the log.</li>
-      </ol>
-    </details>
+    <fieldset class="switch" aria-label="First camera">
+      <label><input type="radio" name="first" value="fixed" checked /><span>Fixed camera</span></label>
+      <label><input type="radio" name="first" value="wrist" /><span>Wrist camera</span></label>
+    </fieldset>
+    <p>Focus shows both cameras, with your selection on top.</p>
   </section>
-  <section aria-label="Trial log">
-    <div class="row"><h2>Trial log</h2><div><button id="add">+ Add trial</button><button id="save">Export CSV</button></div></div>
-    <div class="sheet">
-      <table>
-        <thead><tr><th>Group</th><th>Lift on first try</th><th>Any lift</th><th>Closures</th><th>Outcome</th><th>Time (s)</th><th>Notes or recording</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <div class="summary" aria-live="polite">
-      <p><strong>Group A</strong><span id="summary-A"></span></p>
-      <p><strong>Group C</strong><span id="summary-C"></span></p>
-    </div>
-    <details>
-      <summary>How to score a trial</summary>
-      <p>A lift counts when the gripper raises the block off the table. For a stable placement, the entire base of the block must stay on the pad for two seconds after the gripper releases and moves away. Completing the task requires both a lift and a stable placement.</p>
-      <p>Record whether the first gripper closure lifted the block, whether any attempt did, and how many times the gripper closed. Alternate the order of trials between A then C and C then A.</p>
-      <p>Choose “Invalid start” if the view was blocked, another app took control, or the prompt never arrived. Blank outcomes and invalid starts are excluded. Choose “No action” if Skydive had control but did nothing. This counts as a failure on both measures. Each score shows successes out of trials with a known result for that measure.</p>
-    </details>
-    <footer id="status" role="status">Entries stay in this tab. Export the CSV before you refresh or close it.</footer>
-  </section>
+  <div class="options">
+    <fieldset id="tasks"><legend>Task</legend></fieldset>
+    <fieldset class="switch">
+      <legend>Observation</legend>
+      <label><input type="radio" name="depth" value="off" checked /><span>RGB</span></label>
+      <label><input type="radio" name="depth" value="dense" /><span>RGB + Depth</span></label>
+    </fieldset>
+  </div>
+  <a id="enterFocus">Enter Focus
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15M11 4l6 6-6 6"/></svg>
+  </a>
+  <details>
+    <summary>How to run a trial</summary>
+    <ol>
+      <li>Choose a task and camera order. Use the same camera order for RGB and RGB + Depth. Both views are locked in Focus. The wrist camera follows the gripper.</li>
+      <li>Enter Focus and copy the Skydive prompt. Select Record and share the simulation tab. When you see Waiting, send the prompt to a new Skydive session.</li>
+      <li>The first arm or gripper command starts the recording and timer. Select Stop when the task is complete or the timer reaches 4:00, then save your files.</li>
+      <li>Press Esc to return here. Each visit to Focus starts a fresh scene. Keep the trial log open in its own tab and export each task before closing it.</li>
+    </ol>
+  </details>
 </main>
-<script src="src/skydive-prompt.js?v=4"></script>
-<script>
-  const byId = id => document.getElementById(id);
-  const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
-  const groups = ['A', 'C'];
-  const yesNo = ['—', 'Yes', 'No', 'Unsure'];
-  function addRow() {
-    const group = ['A', 'C', 'C', 'A'][byId('rows').rows.length % 4];
-    const tr = byId('rows').insertRow();
-    const fields = [
-      groups, yesNo, yesNo, 'number',
-      ['—', 'Placed', 'Not placed', 'Timed out', 'No action', 'Invalid start', 'Unsure'],
-      'number', 'text',
-    ];
-    fields.forEach((field, i) => {
-      const el = document.createElement(Array.isArray(field) ? 'select' : 'input');
-      if (Array.isArray(field)) field.forEach(text => el.add(new Option(text, text)));
-      else {
-        el.type = field;
-        if (field === 'number') el.min = '0';
-      }
-      el.setAttribute('aria-label', headings[i]);
-      tr.insertCell().append(el);
-    });
-    tr.cells[0].firstChild.value = group;
-  }
-  function readRows() {
-    return [...byId('rows').rows].map(row => [...row.cells].map(cell => cell.firstChild.value))
-      .filter(row => row.slice(1).some(value => value !== '—' && value.trim()));
-  }
-  function updateSummary() {
-    const rows = readRows();
-    const ratio = scores => scores.length ? scores.filter(Boolean).length + ' / ' + scores.length : '—';
-    for (const group of groups) {
-      const first = [], complete = [];
-      let valid = 0;
-      for (const [arm, liftedFirst, liftedEver, , result] of rows) {
-        if (arm !== group || result === '—' || result === 'Invalid start') continue;
-        valid++;
-        if (result === 'No action') {
-          first.push(false);
-          complete.push(false);
-          continue;
-        }
-        if (liftedFirst === 'Yes' || liftedFirst === 'No') first.push(liftedFirst === 'Yes');
-        if (result === 'Not placed' || result === 'Timed out' || liftedEver === 'No') complete.push(false);
-        else if (result === 'Placed' && liftedEver === 'Yes') complete.push(true);
-      }
-      byId('summary-' + group).textContent =
-        valid + (valid === 1 ? ' trial' : ' trials') + ' · Lift on first try ' + ratio(first) +
-        ' · Completed ' + ratio(complete);
-    }
-  }
-  addRow();
-  addRow();
-  updateSummary();
-  byId('rows').onchange = updateSummary;
-  byId('add').onclick = addRow;
-  byId('prompt').textContent = SkydivePrompt.blockAC;
-  SkydivePrompt.bind(byId('copy'), () => SkydivePrompt.blockAC);
-  byId('save').onclick = () => {
-    const rows = readRows();
-    const quote = s => '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
-    const csv = [headings, ...rows].map(r => r.map(quote).join(',')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\ufeff', csv], {type:'text/csv;charset=utf-8'}));
-    a.download = 'skydive-block-ac-' + new Date().toISOString().slice(0,10) + '.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  };
-</script>
+<script src="src/tasks.js"></script>
+<script src="src/trials.js?v=2"></script>
 </body>
 </html>

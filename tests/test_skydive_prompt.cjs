@@ -2,13 +2,14 @@
 'use strict';
 const assert = require('node:assert/strict');
 global.window = {};
+require('../web/src/tasks.js');
 require('../web/src/skydive-prompt.js');
-const { single, blockTrial, blockAC } = window.SkydivePrompt;
+const { single, blockTrial, pairedBlock } = window.SkydivePrompt;
 assert.match(blockTrial, /4 minutes from the first arm or gripper command/);
 assert.match(blockTrial, /hover over or click/);
 const block = {
   sceneId: 'block',
-  instruction: 'Place the red block inside the red square',
+  instruction: window.SkydiveTasks.find(task => task.id === 'block').instruction,
   controls: { ee: true, joint: false },
   tcp: { positionMm: [123.456, 7, 8] },
 };
@@ -35,28 +36,48 @@ for (const depth of ['off', 'z']) {
   assert.match(ring, /ring over the post/);
   assert.doesNotMatch(ring, /block/);
 }
-const ac = { ...mode, trial: true, compare: 'ac' };
-assert.equal(single(block, ac), blockAC);
-assert.equal(single(block, { ...ac, depth: 'dense' }), blockAC);
-assert.equal(single(block, { ...ac, depth: 'dense', compare: null }), blockAC);
-assert.match(blockAC, /external camera is fixed\. The wrist camera moves with the gripper/);
+const paired = { ...mode, trial: true, compare: 'depth' };
+assert.equal(single(block, paired), pairedBlock);
+assert.equal(single(block, { ...paired, depth: 'dense' }), pairedBlock);
+assert.equal(single(block, { ...paired, depth: 'dense', compare: null }), pairedBlock);
+assert.match(pairedBlock, /external camera is fixed\. The wrist camera moves with the gripper/);
 assert.doesNotMatch(blockTrial, /external camera is fixed/);
-assert.match(blockAC, /If depth maps are visible/);
-assert.match(blockAC, /4 minutes from the first arm or gripper command/);
+assert.match(pairedBlock, /If depth maps are visible/);
+assert.match(pairedBlock, /4 minutes from the first arm or gripper command/);
+for (const [sceneId, instruction, outcome] of [
+  ['spatial03', 'Move the black bowl from the table center to the white plate', /bowl.*stayed on the white plate/],
+  ['spatial06', 'Move the black bowl from the white ramekin to the white plate', /bowl out of the ramekin.*stayed on the white plate/],
+  ['can', 'Put the yellow can in the teal basket', /can.*stayed inside the basket/],
+  ['ring', 'Slide the blue ring onto the orange peg', /ring.*stayed around the peg/],
+]) {
+  const state = { ...block, sceneId, instruction };
+  const prompt = single(state, paired);
+  assert.equal(prompt, single(state, { ...paired, depth: 'dense' }));
+  assert.ok(prompt.includes(instruction));
+  assert.match(prompt, /lift the object, release it at the target, then raise the gripper/);
+  assert.match(prompt, /external camera is fixed\. The wrist camera moves with the gripper/);
+  assert.match(prompt, /If depth maps are visible/);
+  assert.match(prompt, /4 minutes from the first arm or gripper command/);
+  assert.match(prompt, /Report whether you lifted/);
+  assert.match(prompt, outcome);
+  assert.doesNotMatch(prompt, /block|hover|click|ΔXYZ|123\.456/i);
+  assert.doesNotMatch(single(state, { ...paired, trial: false }), /4 minutes|external camera is fixed/);
+  assert.doesNotMatch(single(state, { ...paired, compare: null }), /4 minutes|external camera is fixed/);
+}
 const dense = single(block, { ...mode, depth: 'dense' });
 assert.match(dense, /depth maps/);
 assert.ok(dense.includes(block.instruction));
 assert.doesNotMatch(dense, /4 minutes|external camera is fixed/);
-for (const prompt of [blockAC, dense]) {
+for (const prompt of [pairedBlock, dense]) {
   assert.match(prompt, /Yellow is near and dark blue is far/);
   assert.match(prompt, /each map’s millimeter scale/);
   assert.match(prompt, /along the camera axis\. Do not use it directly as the vertical step size/);
   assert.doesNotMatch(prompt, /hover|click|sample|toggle the depth map|ΔXYZ|123\.456/i);
 }
-for (const prompt of [blockAC, blockTrial, rgb, depth, drag, dense]) {
+for (const prompt of [pairedBlock, blockTrial, rgb, depth, drag, dense]) {
   assert.doesNotMatch(prompt, /\p{Script=Han}/u);
   assert.match(prompt, /Do not reset, switch apps, inspect the source code, or call APIs/);
 }
-assert.equal(single(block, { ...ac, depth: 'z' }), blockTrial);
-assert.match(single(block, { ...ac, depth: 'xyz' }), /ΔXYZ/);
-console.log('PASS scene, controls, frame, depth, identical A/B and A/C instructions');
+assert.equal(single(block, { ...paired, depth: 'z' }), blockTrial);
+assert.match(single(block, { ...paired, depth: 'xyz' }), /ΔXYZ/);
+console.log('PASS controls, frame, depth, legacy probes and matched RGB and RGB + Depth prompts for five tasks');

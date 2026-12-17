@@ -3,23 +3,20 @@
   'use strict';
 
   const limits = 'Do not reset, switch apps, inspect the source code, or call APIs.';
+  const trialControls = 'Use only the two camera views and the Move, Rotate, step size, and gripper controls. Stay in the Base frame.';
+  const trialTime = 'You have 4 minutes from the first arm or gripper command. Stop when done or when time runs out. ';
   const blockTask =
     'Operate the single-arm simulator. Pick up the red A block and center it on the white A pad with the red border. Release the block and raise the gripper. ' +
-    'Use only the two camera views and the Move, Rotate, step size, and gripper controls. Stay in the Base frame.';
-  const blockLimit =
-    'You have 4 minutes from the first arm or gripper command. Stop when done or when time runs out. ' +
-    'Report whether you lifted the block and where it landed after release.';
+    trialControls;
+  const blockLimit = trialTime + 'Report whether you lifted the block and where it landed after release.';
   const depthAxis = 'Depth is measured along the camera axis. Do not use it directly as the vertical step size.';
   const denseCue =
     'compare the target and fingertips within the same view using each map’s millimeter scale. ' +
     'Yellow is near and dark blue is far. ' + depthAxis;
 
   // Keep the prompt identical across the two conditions in each comparison.
-  const blockAC = [
-    blockTask,
-    'The external camera is fixed. The wrist camera moves with the gripper. If depth maps are visible, ' + denseCue,
-    limits, blockLimit,
-  ].join('\n');
+  const pairedViews = 'The external camera is fixed. The wrist camera moves with the gripper. If depth maps are visible, ' + denseCue;
+  const pairedBlock = [blockTask, pairedViews, limits, blockLimit].join('\n');
   const blockTrial = [
     blockTask,
     'If depth readings are available, hover over or click the top of the block and the fingertips in the same view. ' +
@@ -27,10 +24,24 @@
     limits, blockLimit,
   ].join('\n');
 
+  const outcomes = {
+    spatial03: 'Report whether you lifted the black bowl and whether it stayed on the white plate after release.',
+    spatial06: 'Report whether you lifted the black bowl out of the ramekin and whether it stayed on the white plate after release.',
+    can: 'Report whether you lifted the can and whether it stayed inside the basket after release.',
+    ring: 'Report whether you lifted the ring and whether it stayed around the peg after release.',
+  };
+  function pairedPrompt(sceneId, instruction) {
+    if (sceneId === 'block') return pairedBlock;
+    const task = 'Operate the single-arm simulator. ' + instruction + '. ' +
+      'Grasp and lift the object, release it at the target, then raise the gripper. ' + trialControls;
+    const outcome = outcomes[sceneId] ?? 'Report whether you lifted the object and where it landed after release.';
+    return [task, pairedViews, limits, trialTime + outcome].join('\n');
+  }
+
   function single({ sceneId, instruction, controls }, { axisMode, frame, depth, trial, compare }) {
-    if (trial && sceneId === 'block' && !axisMode && controls.ee && frame === 'world') {
-      if (depth === 'dense' || (compare === 'ac' && depth === 'off')) return blockAC;
-      if (depth !== 'xyz') return blockTrial;
+    if (trial && !axisMode && controls.ee && frame === 'world') {
+      if (compare === 'depth' && (depth === 'off' || depth === 'dense')) return pairedPrompt(sceneId, instruction);
+      if (sceneId === 'block' && depth !== 'xyz') return depth === 'dense' ? pairedBlock : blockTrial;
     }
 
     const lines = ['Operate the single-arm simulator. ' + instruction + '.'];
@@ -117,5 +128,5 @@
     });
   }
 
-  window.SkydivePrompt = { single, blockTrial, blockAC, bind, write };
+  window.SkydivePrompt = { single, blockTrial, pairedBlock, bind, write };
 })();

@@ -1,12 +1,12 @@
 # Skydive in Robotics
 
-> **复制 Skydive 指令**　英文实验入口中点击「Copy Skydive prompt」。单臂和双臂仿真页使用「Copy prompt」，简约模式下按钮位于夹爪标题旁。粘贴到 Skydive 即可开始当前任务。
+> **单臂深度对照 · Privileged depth**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从五个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB** 或 **RGB + Depth**，点击 **Enter Focus**。
 >
-> **[实验录制](docs/depth.zh-CN.md#实验录制)**　点击「Record」，选中当前仿真标签页，等显示「Waiting」再发送指令。首次操控机械臂或夹爪时自动开录。点击「Stop」后可在本地下载无声录像和同名 JSON 动作日志。
+> **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 中复制当前任务指令，点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后再将指令发给 Skydive。首条机械臂或夹爪指令触发录像和计时。点击 **Stop** 后下载录像与 JSON 日志。
 >
-> **积木归位 A/C 对照 · Privileged depth**　下载此分支，解压后用桌面浏览器打开 [web/trials.html](web/trials.html)。A 仅显示 RGB，C 在每路 RGB 旁同步显示伪彩深度图。两组都使用固定外部相机、随夹爪移动的腕相机和同一段指令。每轮独立启动 Skydive，手动记录结果并导出 CSV。无需 Python。
+> **记录结果**　空闲时按 Esc 返回选择页，保留设置。再次进入 Focus 会开始新一轮。**Trial log** 在独立标签页打开，手动填写结果，刷新或关闭前按任务分别导出 CSV。
 >
-> Open `web/trials.html` locally to compare RGB alone (A) with RGB and two aligned, live depth maps (C) on the same block task. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
+> Open `web/trials.html` locally. Choose a task, camera order and observation mode, then select **Enter Focus**. Compare **RGB** and **RGB + Depth** with the same prompt for each task. Export each task from **Trial log** before closing the tab. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
 >
 > 下方项目主页及演示均来自上游，网页演示不包含本分支的改动。
 
@@ -40,22 +40,22 @@ Select **双臂仿真** to [lift a pot](https://619lyz.github.io/skydive-in-robo
 
 ### [Single arm · 单臂仿真](https://619lyz.github.io/skydive-in-robotics/#sim)
 
-Select **单臂仿真** or press Esc on the home page. Choose one of five tasks in the upper left. The end-effector controls start open and the joint controls start collapsed.
+In this branch, **Single arm** on the home page opens the trial picker. For manual control, open `web/index.html#sim` and choose a task in the upper left. The end-effector controls start open and the joint controls start collapsed.
 
-在开屏页选择「单臂仿真」或按 Esc。默认展开六维末端增量，收起关节角控制。点击左上角的场景名选择任务。[操作与接口指南](docs/guide.zh-CN.md) · [逆运动学与观测边界](docs/kinematics.zh-CN.md)
+本分支开屏页的 **Single arm** 会进入实验选择页。手动仿真可直接打开 `web/index.html#sim`，点击左上角的场景名切换任务。默认展开六维末端增量，收起关节角控制。[操作与接口指南](docs/guide.zh-CN.md) · [逆运动学与观测边界](docs/kinematics.zh-CN.md)
 
 [![Franka Panda with main and wrist cameras and end-effector controls · 主视角、腕部相机与独立操控区](docs/preview.png)](https://619lyz.github.io/skydive-in-robotics/#sim)
 
 | Mode · 模式 | Controls · 操作 | Feedback · 反馈 |
 | --- | --- | --- |
-| Drag · 拖拽控制 | Drag XYZ arrows or rotation rings. Use **精细** for smaller motions. 拖动箭头平移，拖动圆环旋转，选「精细」微调。 | Main and wrist cameras. 主视角与腕部相机。 |
+| Drag · 拖拽控制 | Drag XYZ arrows or rotation rings. Use **Fine** for smaller motions. 拖动箭头平移，拖动圆环旋转，选「Fine」微调。 | Main and wrist cameras. 主视角与腕部相机。 |
 | Buttons · 按钮控制 | Adjust seven joints or six end-effector increments. Click a step size or type a custom value. Hold to repeat or press multiple buttons at once on a touchscreen. 用眼睛图标切换面板。点选步长或直接输入数值，支持长按和多点同时按压。 | Cameras, joint angles, tool pose and gripper width. 两路画面、关节角、末端位姿和夹爪开度。 |
 
 ### [Single-arm focus mode · 单臂简约模式](https://619lyz.github.io/skydive-in-robotics/#focus)
 
-For Skydive tests, select **进入简约模式** in the simulator prompt. To pick a task and controls first, dismiss the prompt and click **简约模式** in the toolbar when ready. Only the two camera views and active controls remain. In the regular simulator, drag the main view to rotate the camera or double-click it to restore the default view. A/C trials lock the external camera. Include the task goal in your prompt. Press Esc or use the small icon next to the gripper controls to return without resetting the simulation.
+In both observation modes the external camera stays fixed and the wrist camera follows the gripper. **RGB + Depth** adds a live depth map beside each color view. Use **Copy prompt**, **Record** and the motion controls in Focus. When idle, press Esc or use the exit button to return to the picker. Your selections carry over, and each new trial starts fresh. In the manual simulator, leaving Focus keeps the simulation running.
 
-用 Skydive 测试时，推荐点击仿真台提示里的「进入简约模式」。也可以先关闭提示，选好任务和操控方式，再点右上角「简约模式」。简约模式只保留两路画面和当前展开的操控台。普通仿真可拖动主画面换视角，双击恢复默认视角。A/C 对照固定外部相机。请在指令里写清任务目标。按 Esc 或点夹爪区的收起图标可返回，场景不会重置。
+两种观测模式都固定外部相机，腕相机随夹爪移动。**RGB + Depth** 在每路彩色画面旁同步显示深度图。Focus 中可复制指令、录制和操控。空闲时按 Esc 或点退出按钮返回选择页，保留设置，再次进入时重置场景。普通手动仿真允许拖动主画面换视角，退出 Focus 时保留现场。
 
 ### Single-arm prompt for Skydive · 单臂测试指令模板
 
@@ -99,7 +99,7 @@ Run from the repository root. The browser console exposes `window.skydive`. The 
 
 在仓库根目录执行命令。浏览器控制台可使用 `window.skydive`。Python 接口仅控制本地服务打开的单臂页面。
 
-To check A/C rendering, evaluate [tests/check_ac.js](tests/check_ac.js) in a fresh, fully loaded trial tab for each group. [相机与深度图自检](docs/depth.zh-CN.md#相机与深度图自检)
+To check rendering, evaluate [tests/check_observations.js](tests/check_observations.js) in a fresh, fully loaded trial tab for each observation mode. [相机与深度图自检](docs/depth.zh-CN.md#相机与深度图自检)
 
 ```sh
 # Node.js 24
@@ -117,7 +117,7 @@ node tests/check_dual.cjs
 python3 bridge/server.py
 ```
 
-Open [localhost](http://127.0.0.1:8765/) and keep it in the foreground. In a second terminal, run the integration test. It resets the simulation.
+Open the [manual simulator](http://127.0.0.1:8765/#sim) and keep it in the foreground. In a second terminal, run the integration test. It resets the simulation.
 
 打开上面的本地网址，保持页面在前台。另开终端运行联调测试，测试会重置场景。
 

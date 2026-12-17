@@ -11,6 +11,7 @@ require('../web/assets/panda-assets.js');
 require('../web/src/kinematics.js');
 require('../web/src/robot-shapes.js');
 require('../web/src/physics.js');
+require('../web/src/tasks.js');
 require('../web/src/simulation.js');
 require('../web/dual/tasks.js');
 require('../web/dual/physics.js');

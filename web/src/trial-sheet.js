@@ -1,0 +1,103 @@
+(() => {
+  'use strict';
+
+  const byId = id => document.getElementById(id);
+  const picker = byId('task');
+  const tbody = byId('rows');
+  const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
+  const observations = ['RGB', 'RGB + Depth'];
+  const [rgb, rgbd] = observations;
+  const order = [rgb, rgbd, rgbd, rgb];
+  const yesNo = ['—', 'Yes', 'No', 'Unsure'];
+  const fields = [
+    observations, yesNo, yesNo, 'number',
+    ['—', 'Placed', 'Not placed', 'Timed out', 'No action', 'Invalid start', 'Unsure'],
+    'number', 'text',
+  ];
+  const placement = {
+    block: 'The entire base of the red block must stay on the A pad for two seconds after the gripper releases and moves away.',
+    ring: 'After release, the blue ring must stay around the orange peg.',
+    can: 'After release, the yellow can must rest inside the teal basket.',
+    spatial03: 'After release, the black bowl from the center of the table must rest on the white plate.',
+    spatial06: 'The gripper must lift the black bowl out of the white ramekin and leave the bowl resting on the white plate.',
+  };
+
+  function addRow() {
+    const observation = order[tbody.rows.length % order.length];
+    const tr = tbody.insertRow();
+    fields.forEach((field, i) => {
+      const el = document.createElement(Array.isArray(field) ? 'select' : 'input');
+      if (Array.isArray(field)) field.forEach(text => el.add(new Option(text, text)));
+      else {
+        el.type = field;
+        if (field === 'number') el.min = '0';
+        if (i === 5) el.step = 'any';
+      }
+      el.setAttribute('aria-label', headings[i]);
+      tr.insertCell().append(el);
+    });
+    tr.cells[0].firstChild.value = observation;
+  }
+
+  function readRows() {
+    return [...tbody.rows].map(row => [...row.cells].map(cell => cell.firstChild.value))
+      .filter(row => row.slice(1).some(value => value !== '—' && value.trim()));
+  }
+
+  function updateSummary() {
+    const entries = readRows();
+    const ratio = scores => scores.length ? scores.filter(Boolean).length + ' / ' + scores.length : '—';
+    for (const observation of observations) {
+      const first = [], complete = [];
+      let valid = 0;
+      for (const [condition, liftedFirst, liftedEver, , result] of entries) {
+        if (condition !== observation || result === '—' || result === 'Invalid start') continue;
+        valid++;
+        if (result === 'No action') {
+          first.push(false);
+          complete.push(false);
+          continue;
+        }
+        if (liftedFirst === 'Yes' || liftedFirst === 'No') first.push(liftedFirst === 'Yes');
+        if (result === 'Not placed' || result === 'Timed out' || liftedEver === 'No') complete.push(false);
+        else if (result === 'Placed' && liftedEver === 'Yes') complete.push(true);
+      }
+      byId(observation === rgb ? 'summary-rgb' : 'summary-rgbd').textContent =
+        valid + (valid === 1 ? ' trial' : ' trials') + ' · Lift on first try ' + ratio(first) +
+        ' · Completed ' + ratio(complete);
+    }
+  }
+
+  // Keep even partially entered rows in this tab. Only the active task is in the table.
+  const sheets = new Map();
+  let current;
+  function selectTask() {
+    if (current) sheets.set(current.id, [...tbody.rows]);
+    current = window.SkydiveTasks.find(task => task.id === picker.value);
+    byId('goal').textContent = current.instruction.replace(/\.$/, '') + '.';
+    byId('placement').textContent = placement[current.id];
+    tbody.replaceChildren(...(sheets.get(current.id) || []));
+    if (!tbody.rows.length) {
+      addRow();
+      addRow();
+    }
+    updateSummary();
+  }
+  for (const task of window.SkydiveTasks) picker.add(new Option(task.title, task.id));
+  picker.value = new URLSearchParams(location.search).get('task');
+  if (!picker.value) picker.value = 'block';
+  picker.onchange = selectTask;
+  selectTask();
+  tbody.onchange = updateSummary;
+  byId('add').onclick = addRow;
+  byId('save').onclick = () => {
+    const entries = readRows().map(row => [current.id, ...row]);
+    const quote = s => '"' + (/^\s*[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
+    const csv = [['Task', ...headings], ...entries].map(r => r.map(quote).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff', csv], {type:'text/csv;charset=utf-8'}));
+    a.download = 'skydive-' + current.id + '-trials-' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+})();

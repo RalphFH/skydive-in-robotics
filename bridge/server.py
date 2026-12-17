@@ -27,7 +27,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1] / "web"
 PAGES = {"/": ROOT / "index.html", "/dual/": ROOT / "dual" / "index.html",
-         "/trials.html": ROOT / "trials.html"}
+         "/trials.html": ROOT / "trials.html", "/trial-log.html": ROOT / "trial-log.html"}
 STATIC = {".js", ".css", ".woff", ".woff2", ".ttf", ".png", ".jpg", ".webp",
           ".svg", ".ico", ".bin", ".wasm", ".glb"}
 POLL = 8

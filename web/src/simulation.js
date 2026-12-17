@@ -8,45 +8,30 @@
   const tasks = [
     {
       id: 'spatial03',
-      title: 'Bowl transfer',
-      ref: 'LIBERO-Spatial 03',
-      instruction: 'Move the black bowl from the table center to the white plate',
       start: [0.448, 0, 0],
       goal: [0.526, 0.205, 0.006],
     },
     {
       id: 'spatial06',
-      title: 'Unstack bowls',
-      ref: 'LIBERO-Spatial 06',
-      instruction: 'Move the black bowl from the white ramekin to the white plate',
       start: [0.398, -0.095, 0.041],
       goal: [0.55, 0.16, 0.006],
     },
     {
       id: 'block',
-      title: 'Block placement',
-      ref: 'Tabletop 01',
-      instruction: 'Place the red block inside the red square',
       start: [0.42, -0.085, 0],
       goal: [0.55, 0.15, 0.004],
     },
     {
       id: 'can',
-      title: 'Can storage',
-      ref: 'Tabletop 02',
-      instruction: 'Put the yellow can in the teal basket',
       start: [0.46, 0.055, 0],
       goal: [0.395, -0.205, 0.009],
     },
     {
       id: 'ring',
-      title: 'Ring placement',
-      ref: 'Tabletop 03',
-      instruction: 'Slide the blue ring onto the orange peg',
       start: [0.405, 0.09, 0],
       goal: [0.56, -0.115, 0.012],
     },
-  ];
+  ].map(scene => ({ ...window.SkydiveTasks.find(task => task.id === scene.id), ...scene }));
   const vector = (a, n) => {
     if (
       !(Array.isArray(a) || ArrayBuffer.isView(a)) ||

@@ -54,12 +54,12 @@
   welcome.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.target.closest('a, button')) {
       event.preventDefault();
-      location.hash = 'sim';
+      document.getElementById('enterSim').click();
     }
   });
   welcome.addEventListener('cancel', (event) => {
     event.preventDefault();
-    location.hash = 'sim';
+    document.getElementById('enterSim').click();
   });
   window.addEventListener('hashchange', showRoute);
   showRoute();

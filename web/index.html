@@ -129,7 +129,7 @@ Third-party notices are in licenses/.
                 Star on GitHub
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
               </a>
-              <a id="enterSim" class="launch" href="#sim">
+              <a id="enterSim" class="launch" href="trials.html">
                 Single arm
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
               </a>
@@ -165,7 +165,7 @@ Third-party notices are in licenses/.
           <div class="welcome-specs" lang="en">
             Franka Panda <span></span> MuJoCo <span></span> WebAssembly
           </div>
-          <a href="#sim" class="skip-key"><kbd>Esc</kbd> Open single arm</a>
+          <a href="trials.html" class="skip-key"><kbd>Esc</kbd> Choose a task</a>
         </div>
       </div>
     </dialog>
@@ -269,7 +269,7 @@ Third-party notices are in licenses/.
               <div class="toolbar">
                 <select id="depthMode" aria-label="Camera views" title="Depth maps update alongside RGB. In probe mode, hover to measure or click to pin a pixel.">
                   <option value="off">RGB</option>
-                  <option value="dense">RGB + depth map</option>
+                  <option value="dense">RGB + Depth</option>
                   <option value="z">RGB + probe</option>
                   <option value="xyz">RGB + probe + ΔXYZ</option>
                 </select>
@@ -566,15 +566,16 @@ Third-party notices are in licenses/.
       <script src="vendor/mujoco.js"></script>
       <script src="src/robot-shapes.js"></script>
       <script src="src/physics.js?v=2"></script>
-      <script src="src/simulation.js?v=5"></script>
+      <script src="src/tasks.js"></script>
+      <script src="src/simulation.js?v=6"></script>
       <script src="src/input.js?v=4"></script>
       <script src="src/gizmo.js?v=2"></script>
-      <script src="src/skydive-prompt.js?v=4"></script>
+      <script src="src/skydive-prompt.js?v=5"></script>
       <script src="src/trial-log.js?v=2"></script>
       <script src="src/recording.js?v=4"></script>
-      <script src="src/ui.js?v=12"></script>
+      <script src="src/ui.js?v=13"></script>
       <script src="src/bridge.js?v=3"></script>
     </template>
-    <script src="src/welcome.js?v=5"></script>
+    <script src="src/welcome.js?v=6"></script>
   </body>
 </html>

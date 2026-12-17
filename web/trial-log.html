@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trial log · Skydive</title>
+  <link rel="stylesheet" href="src/typography.css" />
+  <link rel="stylesheet" href="src/trial-sheet.css" />
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Skydive <span>/</span> Franka Panda</p>
+    <div class="row">
+      <h1>Trial log</h1>
+      <div><button id="add">+ Add trial</button><button id="save">Export CSV</button></div>
+    </div>
+  </header>
+  <div class="task">
+    <label>Task <select id="task"></select></label>
+    <p id="goal"></p>
+  </div>
+  <div class="sheet">
+    <table aria-label="Trial results">
+      <thead><tr><th>Observation</th><th>Lift on first try</th><th>Any lift</th><th>Closures</th><th>Outcome</th><th>Time (s)</th><th>Notes or recording</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="summary" aria-live="polite">
+    <p><strong>RGB</strong><span id="summary-rgb"></span></p>
+    <p><strong>RGB + Depth</strong><span id="summary-rgbd"></span></p>
+  </div>
+  <details>
+    <summary>How to score a trial</summary>
+    <p>A lift counts when the gripper raises the target clear of its support. Record whether the first closure lifted it, whether any attempt did, and the total number of closures. Completion requires both a lift and a successful placement.</p>
+    <p id="placement"></p>
+    <p>Time from the first arm or gripper command until completion or the four-minute limit. Leave time blank if no command was sent. Alternate which observation you test first in each pair.</p>
+    <p>Choose “Invalid start” if the view was blocked, another app took control, or the prompt never arrived. Blank outcomes and invalid starts are excluded. Choose “No action” if Skydive had control but did nothing. This counts as a failure on both measures. Each score shows successes out of trials with a known result for that measure.</p>
+  </details>
+  <footer>Entries stay in this tab. Export each task separately before refreshing or closing it.</footer>
+</main>
+<script src="src/tasks.js"></script>
+<script src="src/trial-sheet.js"></script>
+</body>
+</html>
