@@ -455,3 +455,46 @@
     height: 94px;
   }
 }
+
+/* One copy action travels with the layout, never over a camera or a movement key. */
+.scene-header,
+.focus-mode .grip > .row,
+.focus-mode .pad-claw h3 {
+  container-type: inline-size;
+}
+.scene-header .model { margin-left: 0; }
+.scene-header #instruction { margin-right: auto; }
+#copySkydive {
+  flex: none;
+  gap: 6px;
+  height: 33px;
+  padding: 0 11px;
+  border: 1px solid #cfdefd;
+  background: #f0f5ff;
+  color: #1c56c7;
+  font-size: 13px;
+  font-weight: 600;
+}
+#copySkydive svg { width: 16px; height: 16px; color: inherit; }
+#copySkydive:hover { background: #e2ecff; border-color: #96b9fb; }
+.focus-mode #copySkydive {
+  height: 29px;
+  padding: 0 8px;
+  margin-left: auto;
+  font-size: 12px;
+}
+.focus-mode #exitFocus { margin-left: 5px; }
+@container (max-width: 725px) {
+  body .scene-header .model { display: none; }
+}
+@container (max-width: 535px) {
+  .scene-header #copySkydive .prompt-name { display: none; }
+}
+@container (max-width: 355px) {
+  #copySkydive .prompt-name { display: none; }
+  .scene-header #copySkydive > span { display: none; }
+}
+@container (max-width: 268px) {
+  .focus-mode #copySkydive > span { display: none; }
+  .focus-mode #copySkydive { padding: 0 5px; }
+}

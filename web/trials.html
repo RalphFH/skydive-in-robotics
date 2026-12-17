@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>积木归位 · Skydive 深度对照</title>
+  <link rel="stylesheet" href="src/skydive-prompt.css" />
   <style>
     * { box-sizing: border-box }
     body { margin: 0; font: 15px/1.7 -apple-system, "PingFang SC", sans-serif; background: #f3f6fa; color: #162740 }
@@ -44,13 +45,13 @@
     <small>同一初始场景　每轮 4 分钟　两路相机</small>
   </header>
   <section>
-    <div class="row"><h2>两组共用指令</h2><button class="primary" id="copy">复制指令</button></div>
-    <p id="prompt">请实际操作当前单臂仿真，把红色 A 积木夹起，移到白底红框 A 垫子中心，松开并抬起夹爪。只看两路相机，用基座系的末端增量、步长和夹爪控件。若画面有光轴深度，请先在同一相机里分别悬停或单击积木顶面和夹爪指尖，读取毫米值，再决定怎么移动。可以切换深度图。不要重置、切换应用、查看源码或调用接口。最多 4 分钟，完成或超时就停，报告是否夹起及松手后积木的位置。</p>
+    <div class="row"><h2>两组共用指令</h2><button class="primary" id="copy">复制 Skydive 指令</button></div>
+    <p id="prompt"></p>
     <div class="launch">
-      <a href="index.html?task=block&amp;depth=off#focus" target="_blank" rel="noopener">
+      <a href="index.html?task=block&amp;trial=1&amp;depth=off#focus" target="_blank" rel="noopener">
         <b>A　仅 RGB</b>主相机和腕相机，原版按钮控制
       </a>
-      <a href="index.html?task=block&amp;depth=z#focus" target="_blank" rel="noopener">
+      <a href="index.html?task=block&amp;trial=1&amp;depth=z#focus" target="_blank" rel="noopener">
         <b>B　RGB + 真值深度</b>悬停读毫米值，单击固定像素，可切换深度图
       </a>
     </div>
@@ -69,6 +70,7 @@
     <footer id="status" role="status">手动填写，记录仅留在当前页面，关闭或刷新前请导出 CSV。</footer>
   </section>
 </main>
+<script src="src/skydive-prompt.js"></script>
 <script>
   const byId = id => document.getElementById(id);
   const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
@@ -99,18 +101,8 @@
   addRow('A');
   addRow('B');
   byId('add').onclick = () => addRow(byId('rows').rows.length % 2 ? 'B' : 'A');
-  byId('copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(byId('prompt').innerText);
-      byId('copy').textContent = '已复制';
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(byId('prompt'));
-      getSelection().removeAllRanges();
-      getSelection().addRange(range);
-      byId('copy').textContent = '已选中，请手动复制';
-    }
-  };
+  byId('prompt').textContent = SkydivePrompt.blockTrial;
+  SkydivePrompt.bind(byId('copy'), () => SkydivePrompt.blockTrial);
   byId('save').onclick = () => {
     const rows = [...byId('rows').rows].map(row =>
       [...row.cells].map(cell => cell.firstChild.value));

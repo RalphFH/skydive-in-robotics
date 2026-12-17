@@ -459,6 +459,7 @@
   // panel selection when going in or out of the screen-only layout.
   const focusButton = $('#focusMode');
   const exitFocus = $('#exitFocus');
+  const copySkydive = $('#copySkydive');
   const posePanel = $('.pose');
   const focusTip = $('#focusTip');
   let tipDismissed = false;
@@ -484,7 +485,8 @@
     syncCameras();
     if (compact && !axisMode) $('#buttons').append(posePanel);
     else if (posePanel.parentNode !== $('.lower-deck')) $('.lower-deck').append(posePanel);
-    if (compact) $(axisMode ? '.pad-claw h3' : '.grip > .row').append(exitFocus);
+    if (compact) $(axisMode ? '.pad-claw h3' : '.grip > .row').append(copySkydive, exitFocus);
+    else $('.scene-header').append(copySkydive);
     exitFocus.hidden = !compact;
     view.grid(!compact && $('#grid').getAttribute('aria-pressed') === 'true');
     window.scrollTo(0, 0);
@@ -518,19 +520,13 @@
   view.setDepth(depthMode.value);
   syncLayout();
 
+  SkydivePrompt.bind(copySkydive, () => SkydivePrompt.single(state, {
+    axisMode, frame, depth: depthMode.value, trial: params.get('trial') === '1',
+  }));
+
   async function copy(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      temp.style.cssText = 'position:fixed;left:-9999px';
-      ($('#docs').open ? $('#docs') : document.body).append(temp);
-      temp.select();
-      const ok = document.execCommand('copy');
-      temp.remove();
-      if (!ok) return toast('浏览器未授权复制，请手动选择文本');
-    }
+    const parent = $('#docs').open ? $('#docs') : document.body;
+    if (!await SkydivePrompt.write(text, parent)) return toast('浏览器未授权复制，请手动选择文本');
     if ($('#docs').open) {
       const b = $('#copyCode');
       b.textContent = '已复制';

@@ -248,6 +248,17 @@
     render(api.getState());
   }
   $('sync').onclick = () => sync(!linked);
+  window.SkydivePrompt.bind($('copySkydive'), () => {
+    const coordinates =
+      frame === 'world' ? '世界系，两臂共用固定方向' : '工具系，两臂各沿自己的夹爪轴移动';
+    return [
+      '请操作当前双臂仿真，完成「' + $('task').selectedOptions[0].text + '」。' + api.getState().instruction,
+      '只看主视角和左右腕相机，用页面上的步长、平移、旋转和夹爪控件操作。',
+      '当前使用' + coordinates + '。双臂同步已' + (linked ? '开启' : '关闭') + '。',
+      '可按需切换双臂同步，开启后操作任意一侧都会同时控制两臂。',
+      '不要重置、更换布局、查看源码或调用接口。完成后根据画面报告结果和不确定之处。',
+    ].join('');
+  });
   for (const key of ['world', 'tool'])
     $(key).onclick = () => {
       stop();

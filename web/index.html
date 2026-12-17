@@ -33,7 +33,8 @@ Third-party notices are in licenses/.
     <title>Skydive in Robotics · 单臂与双臂</title>
     <link rel="stylesheet" href="src/style.css?v=3" />
     <link rel="stylesheet" href="src/welcome.css?v=6" />
-    <link rel="stylesheet" href="src/focus.css?v=4" />
+    <link rel="stylesheet" href="src/focus.css?v=5" />
+    <link rel="stylesheet" href="src/skydive-prompt.css" />
     <link rel="stylesheet" href="src/depth.css" />
   </head>
   <body>
@@ -250,6 +251,15 @@ Third-party notices are in licenses/.
               ></div>
               <h2 id="instruction"></h2>
               <span class="model" id="sceneRef"></span>
+              <button
+                id="copySkydive"
+                type="button"
+                aria-label="复制 Skydive 指令"
+                title="复制当前任务的 Skydive 操作指令"
+                disabled
+              >
+                <i data-icon="copy"></i><span>复制<span class="prompt-name"> Skydive </span>指令</span>
+              </button>
             </div>
             <div id="viewport" class="viewport">
               <canvas id="mainView" aria-label="机械臂主视角"></canvas>
@@ -558,7 +568,8 @@ Third-party notices are in licenses/.
       <script src="src/simulation.js?v=3"></script>
       <script src="src/input.js?v=3"></script>
       <script src="src/gizmo.js"></script>
-      <script src="src/ui.js?v=7"></script>
+      <script src="src/skydive-prompt.js"></script>
+      <script src="src/ui.js?v=8"></script>
       <script src="src/bridge.js?v=2"></script>
     </template>
     <script src="src/welcome.js?v=5"></script>
