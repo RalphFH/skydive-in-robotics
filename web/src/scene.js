@@ -582,6 +582,7 @@
       resetView,
       observe,
       depthRanges: depth.ranges,
+      heightRange: depth.heightRange,
       setDepth(mode) {
         depth.reset(mode);
         dirty = true;

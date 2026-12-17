@@ -12,6 +12,7 @@
           gl_Position = projectionMatrix * p;
         }`;
   const ranges = { main: [1200, 2200], wrist: [40, 440] };
+  const heightRange = [0, 250];
   const colors = ['#fde749', '#76dc74', '#15b8b5', '#305cac', '#18173f'];
 
   function depthPass(renderer, scene, material, render) {
@@ -83,14 +84,26 @@
       vertexShader,
       uniforms: {
         range: { value: new T.Vector2() },
+        useHeight: { value: false },
+        rayXY: { value: new T.Vector4() },
         ramp: { value: colors.map(hex => new T.Color(hex).convertLinearToSRGB()) },
       },
       fragmentShader: `
         varying float z;
         uniform vec2 range;
+        uniform bool useHeight;
+        uniform vec4 rayXY;
         uniform vec3 ramp[5];
         void main() {
-          float t = 4. * clamp((z - range.x) / (range.y - range.x), 0., 1.);
+          float mm = z;
+          if (useHeight) {
+            // Back-project axial depth along the current pixel's ray. Three.js
+            // looks down -Z. The table is at base Z=0 and viewMatrix column 2
+            // is the base up vector expressed in the current camera frame.
+            vec3 ray = vec3(gl_FragCoord.xy * rayXY.xy + rayXY.zw, -1.);
+            mm = cameraPosition.z * 1000. + z * dot(viewMatrix[2].xyz, ray);
+          }
+          float t = 4. * clamp((mm - range.x) / (range.y - range.x), 0., 1.);
           int i = min(3, int(t));
           gl_FragColor = vec4(mix(ramp[i], ramp[i+1], t - float(i)), 1.);
         }`,
@@ -110,6 +123,7 @@
     const ray = new T.Raycaster();
     const tcp = new T.Vector3();
     let readFrame, color, mode = 'off';
+    const showsMap = () => mode === 'dense' || mode === 'height';
 
     function panel(surface) {
       const root = document.createElement('div');
@@ -250,24 +264,36 @@
           pin.set(0, 0);
           cursor.copy(pin);
           if (!map.hidden) toggleMap();
-          root.hidden = mode === 'off' || mode === 'dense';
+          lastCamera = null;
+          root.hidden = mode === 'off' || showsMap();
         },
         drawDense(cam) {
           const name = cam === orbit ? 'main' : 'wrist';
-          const [near, far] = ranges[name];
+          const height = mode === 'height';
+          const [low, high] = height ? heightRange : ranges[name];
           if (cam !== lastCamera) {
             lastCamera = cam;
-            dense.setAttribute('aria-label', (name === 'main' ? 'External' : 'Wrist') + ' camera depth map');
-            legend.querySelector('b').textContent = 'Near ' + near;
-            legend.querySelector('span').textContent = (near + far) / 2;
-            legend.querySelector('em').textContent = far + ' Far';
+            const metric = height ? 'Height' : 'Depth';
+            dense.setAttribute('aria-label', (name === 'main' ? 'External' : 'Wrist') + ' camera ' + metric.toLowerCase() + ' map');
+            legend.dataset.metric = metric + ' (mm)';
+            legend.querySelector('b').textContent = height ? 'High ' + high : 'Near ' + low;
+            legend.querySelector('span').textContent = (low + high) / 2;
+            legend.querySelector('em').textContent = height ? low + ' Table' : high + ' Far';
           }
           const { width: w, height: h } = surface;
           if (dense.width !== w || dense.height !== h) {
             dense.width = w;
             dense.height = h;
           }
-          color.uniforms.range.value.set(near, far);
+          const { range, rayXY, useHeight } = color.uniforms;
+          useHeight.value = height;
+          if (height) {
+            // gl_FragCoord is bottom-up, centered on the pixel. Both camera
+            // viewports start at (0,0), even when their sizes differ.
+            const p = cam.projectionMatrix.elements;
+            rayXY.value.set(2 / (w * p[0]), 2 / (h * p[5]), (p[8] - 1) / p[0], (p[9] - 1) / p[5]);
+            range.value.set(high, low);
+          } else range.value.set(low, high);
           renderer.setViewport(0, 0, w, h);
           renderer.render(scene, cam);
           const source = renderer.domElement;
@@ -287,6 +313,7 @@
     const panels = surfaces.map(panel);
     return {
       ranges,
+      heightRange,
       reset(next = mode) {
         mode = next;
         for (const p of panels) p.reset();
@@ -295,7 +322,7 @@
         tcp.fromArray(position);
       },
       drawDense(major, minor) {
-        if (mode !== 'dense') return;
+        if (!showsMap()) return;
         color ??= colorMaterial();
         depthPass(renderer, scene, color, () => {
           panels[0].drawDense(major);

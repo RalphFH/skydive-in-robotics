@@ -87,6 +87,8 @@ img { display: block; width: 100%; height: auto; }
 .viewer .switch { margin: 22px auto 0; width: min(300px, 100%); }
 .viewer p { margin-top: 11px; color: #6e6e73; font-size: 13px; line-height: 1.4; }
 .options { grid-area: options; display: grid; align-content: start; gap: 34px; }
+.options .switch { grid-template-columns: .65fr 1fr 1.08fr; }
+#mapNote:not(:empty) { margin-top: 12px; color: #6e6e73; font-size: 13px; line-height: 1.45; }
 fieldset { min-width: 0; border: 0; padding: 0; }
 legend, summary { font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
 legend { padding: 0; margin-bottom: 14px; }
@@ -131,6 +133,9 @@ label span { display: flex; align-items: center; user-select: none; letter-spaci
   font-weight: 500;
 }
 .switch :checked + span { background: white; box-shadow: 0 1px 4px #0002, 0 0 0 1px #00000004; }
+@media (max-width: 365px) {
+  .options .switch span { font-size: 12px; }
+}
 details { grid-area: help; border-top: 1px solid #e5e5e7; }
 summary { list-style: none; font-size: 17px; padding: 20px 0; justify-content: space-between; }
 summary::-webkit-details-marker { display: none; }

@@ -13,10 +13,12 @@
   const denseCue =
     'compare the target and fingertips within the same view using each map’s millimeter scale. ' +
     'Yellow is near and dark blue is far. ' + depthAxis;
+  const heightCue =
+    'compare the target and fingertip heights above the table. Both maps use the same fixed 0–250 mm scale. ' +
+    'Dark blue marks table level (0 mm) or lower. Yellow marks 250 mm or higher. Do not use height as a step size.';
 
-  // Keep the prompt identical across the two conditions in each comparison.
-  const pairedViews = 'The external camera is fixed. The wrist camera moves with the gripper. If depth maps are visible, ' + denseCue;
-  const pairedBlock = [blockTask, pairedViews, limits, blockLimit].join('\n');
+  // RGB and RGB + Depth share one cue. Only that cue changes for RGB + Height.
+  const cameras = 'The external camera is fixed. The wrist camera moves with the gripper. ';
   const blockTrial = [
     blockTask,
     'If depth readings are available, hover over or click the top of the block and the fingertips in the same view. ' +
@@ -30,17 +32,22 @@
     can: 'Report whether you lifted the can and whether it stayed inside the basket after release.',
     ring: 'Report whether you lifted the ring and whether it stayed around the peg after release.',
   };
-  function pairedPrompt(sceneId, instruction) {
-    if (sceneId === 'block') return pairedBlock;
+  function pairedPrompt(sceneId, instruction, depth) {
+    const views = cameras + (depth === 'height'
+      ? 'If height maps are visible, ' + heightCue
+      : 'If depth maps are visible, ' + denseCue);
+    if (sceneId === 'block') return [blockTask, views, limits, blockLimit].join('\n');
     const task = 'Operate the single-arm simulator. ' + instruction + '. ' +
       'Grasp and lift the object, release it at the target, then raise the gripper. ' + trialControls;
     const outcome = outcomes[sceneId] ?? 'Report whether you lifted the object and where it landed after release.';
-    return [task, pairedViews, limits, trialTime + outcome].join('\n');
+    return [task, views, limits, trialTime + outcome].join('\n');
   }
+  const pairedBlock = pairedPrompt('block');
 
   function single({ sceneId, instruction, controls }, { axisMode, frame, depth, trial, compare }) {
     if (trial && !axisMode && controls.ee && frame === 'world') {
-      if (compare === 'depth' && (depth === 'off' || depth === 'dense')) return pairedPrompt(sceneId, instruction);
+      if (depth === 'height' || (compare === 'depth' && (depth === 'off' || depth === 'dense')))
+        return pairedPrompt(sceneId, instruction, depth);
       if (sceneId === 'block' && depth !== 'xyz') return depth === 'dense' ? pairedBlock : blockTrial;
     }
 
@@ -57,7 +64,9 @@
     } else {
       lines.push('Only the gripper controls are visible. Ask me to show the end effector or joint controls before starting.');
     }
-    if (depth === 'dense') {
+    if (depth === 'height') {
+      lines.push('On the height maps, ' + heightCue);
+    } else if (depth === 'dense') {
       lines.push('On the depth maps, ' + denseCue);
     } else if (depth === 'z' || depth === 'xyz') {
       lines.push('Hover over or click the target and fingertips in the same view to read depth in millimeters. ' +

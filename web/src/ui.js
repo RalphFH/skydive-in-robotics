@@ -42,7 +42,8 @@
   // Older bookmarks used a letter pair for the depth comparison.
   const comparison = params.get('compare');
   const compare = comparison === 'ac' ? 'depth' : comparison;
-  const fixedCameras = trial && (params.get('depth') === 'dense' ||
+  const showsMap = mode => mode === 'dense' || mode === 'height';
+  const fixedCameras = trial && (showsMap(params.get('depth')) ||
     (compare === 'depth' && (params.get('depth') || 'off') === 'off'));
   const pairedTrial = fixedCameras && compare === 'depth';
   const wristFirst = pairedTrial && params.get('first') === 'wrist';
@@ -543,7 +544,7 @@
   const scene = params.get('task');
   if (api.listScenes().some((s) => s.id === scene)) api.selectScene(scene);
   const depthMode = $('#depthMode');
-  if (['z', 'xyz', 'dense'].includes(params.get('depth'))) depthMode.value = params.get('depth');
+  if (['z', 'xyz', 'dense', 'height'].includes(params.get('depth'))) depthMode.value = params.get('depth');
   if (fixedCameras) {
     document.body.classList.add('fixed-cameras');
     depthMode.disabled = true;
@@ -551,7 +552,7 @@
     for (const id of ['#swap', '#grid', '#recenter']) $(id).hidden = true;
   }
   function applyDepth() {
-    const dense = depthMode.value === 'dense';
+    const dense = showsMap(depthMode.value);
     document.body.classList.toggle('dense', dense);
     document.body.classList.toggle('paired', dense || (compare === 'depth' && depthMode.value === 'off'));
     view.setDepth(depthMode.value);
@@ -569,6 +570,7 @@
     ...(compare === 'depth' && document.body.classList.contains('paired')
       ? { compare, observation: depthMode.selectedOptions[0].textContent } : {}),
     ...(depthMode.value === 'dense' ? { depthRangesMm: view.depthRanges } : {}),
+    ...(depthMode.value === 'height' ? { heightRangeMm: view.heightRange, heightReference: 'table' } : {}),
     translationMm: transStep.value, rotationDeg: rotStep.value,
   }));
   syncLayout();

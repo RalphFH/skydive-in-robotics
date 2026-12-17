@@ -5,9 +5,14 @@
   const picker = byId('task');
   const tbody = byId('rows');
   const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
-  const observations = ['RGB', 'RGB + Depth'];
-  const [rgb, rgbd] = observations;
-  const order = [rgb, rgbd, rgbd, rgb];
+  const labels = { rgb: 'RGB', rgbd: 'RGB + Depth', rgbh: 'RGB + Height' };
+  const observations = Object.values(labels);
+  const { rgb, rgbd, rgbh } = labels;
+  // Each mode occupies each position once per three sets. Reverse the cycle halfway through.
+  const order = [
+    rgb, rgbd, rgbh,   rgbd, rgbh, rgb,   rgbh, rgb, rgbd,
+    rgb, rgbh, rgbd,   rgbh, rgbd, rgb,   rgbd, rgb, rgbh,
+  ];
   const yesNo = ['—', 'Yes', 'No', 'Unsure'];
   const fields = [
     observations, yesNo, yesNo, 'number',
@@ -47,7 +52,7 @@
   function updateSummary() {
     const entries = readRows();
     const ratio = scores => scores.length ? scores.filter(Boolean).length + ' / ' + scores.length : '—';
-    for (const observation of observations) {
+    for (const [id, observation] of Object.entries(labels)) {
       const first = [], complete = [];
       let valid = 0;
       for (const [condition, liftedFirst, liftedEver, , result] of entries) {
@@ -62,7 +67,7 @@
         if (result === 'Not placed' || result === 'Timed out' || liftedEver === 'No') complete.push(false);
         else if (result === 'Placed' && liftedEver === 'Yes') complete.push(true);
       }
-      byId(observation === rgb ? 'summary-rgb' : 'summary-rgbd').textContent =
+      byId('summary-' + id).textContent =
         valid + (valid === 1 ? ' trial' : ' trials') + ' · Lift on first try ' + ratio(first) +
         ' · Completed ' + ratio(complete);
     }
@@ -77,10 +82,7 @@
     byId('goal').textContent = current.instruction.replace(/\.$/, '') + '.';
     byId('placement').textContent = placement[current.id];
     tbody.replaceChildren(...(sheets.get(current.id) || []));
-    if (!tbody.rows.length) {
-      addRow();
-      addRow();
-    }
+    if (!tbody.rows.length) observations.forEach(addRow);
     updateSummary();
   }
   for (const task of window.SkydiveTasks) picker.add(new Option(task.title, task.id));

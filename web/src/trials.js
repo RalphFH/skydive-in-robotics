@@ -3,7 +3,7 @@
   const $ = selector => document.querySelector(selector);
   const tasks = window.SkydiveTasks;
   const swap = $('#swapPreview');
-  let showDepth = false;
+  let showMap = false;
 
   for (const task of tasks) {
     const row = document.createElement('label');
@@ -24,17 +24,23 @@
     const depth = $('input[name=depth]:checked').value;
     const setup = { task: task.id, first, depth };
     const prefix = 'assets/previews/' + task.id + '-' + first;
-    if (depth !== 'dense') showDepth = false;
+    const mapName = depth === 'height' ? 'Height' : 'Depth';
+    const map = prefix + '-' + mapName.toLowerCase() + '.webp';
+    const rgb = prefix + '-rgb.webp';
+    if (depth === 'off') showMap = false;
 
     $('#title').textContent = task.title;
     $('#goal').textContent = task.instruction + '.';
-    $('#preview').src = prefix + (showDepth ? '-depth.webp' : '-rgb.webp');
-    $('#preview').alt = task.title + ', ' + first + ' camera' + (showDepth ? ' depth map' : ' preview');
-    swap.hidden = depth !== 'dense';
+    $('#preview').src = showMap ? map : rgb;
+    $('#preview').alt = task.title + ', ' + first + ' camera ' + (showMap ? mapName.toLowerCase() + ' map' : 'preview');
+    swap.hidden = depth === 'off';
+    $('#mapNote').textContent = swap.hidden ? '' : depth === 'height'
+      ? 'Both cameras show height above the table, from dark blue at 0 mm to yellow at 250 mm.'
+      : 'Yellow is near and dark blue is far. Each camera has its own depth scale.';
     if (!swap.hidden) {
-      $('#inset').src = prefix + (showDepth ? '-rgb.webp' : '-depth.webp');
-      swap.querySelector('span').textContent = showDepth ? 'RGB' : 'Depth';
-      swap.title = showDepth ? 'Enlarge RGB preview' : 'Enlarge depth map';
+      $('#inset').src = showMap ? rgb : map;
+      swap.querySelector('span').textContent = showMap ? 'RGB' : mapName;
+      swap.title = showMap ? 'Enlarge RGB preview' : 'Enlarge ' + mapName.toLowerCase() + ' map';
       swap.setAttribute('aria-label', swap.title);
     }
 
@@ -55,7 +61,7 @@
   }
 
   swap.onclick = () => {
-    showDepth = !showDepth;
+    showMap = !showMap;
     render();
   };
   document.querySelector('main').onchange = () => {

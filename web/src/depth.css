@@ -151,7 +151,7 @@ body:not(.focus-mode) .viewport .depth-info {
   white-space: nowrap;
 }
 .dense-legend::before {
-  content: 'Depth (mm)';
+  content: attr(data-metric);
   font: 550 14px var(--ui-font);
   color: #1d1d1f;
   margin-right: 6px;
@@ -169,7 +169,7 @@ body:not(.focus-mode) .viewport .depth-info {
 }
 .dense:not(.focus-mode) .swap-cam { top: calc(var(--strip) + 6px); right: 7px; }
 @container (max-width: 740px) {
-  .dense-legend::before { content: 'Depth (mm)'; margin-right: 0; font-size: 12px; }
+  .dense-legend::before { margin-right: 0; font-size: 12px; }
   .dense-legend span { display: none; }
   .dense .dense-legend { gap: 5px; padding-inline: 5px; font-size: 11px; }
 }

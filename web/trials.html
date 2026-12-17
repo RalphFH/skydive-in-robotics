@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Choose a task · Skydive</title>
   <link rel="stylesheet" href="src/typography.css" />
-  <link rel="stylesheet" href="src/trials.css?v=picker1" />
+  <link rel="stylesheet" href="src/trials.css?v=picker2" />
 </head>
 <body>
 <main>
@@ -35,11 +35,15 @@
   </section>
   <div class="options">
     <fieldset id="tasks"><legend>Task</legend></fieldset>
-    <fieldset class="switch">
-      <legend>Observation</legend>
-      <label><input type="radio" name="depth" value="off" checked /><span>RGB</span></label>
-      <label><input type="radio" name="depth" value="dense" /><span>RGB + Depth</span></label>
-    </fieldset>
+    <div>
+      <fieldset class="switch" aria-describedby="mapNote">
+        <legend>Observation</legend>
+        <label><input type="radio" name="depth" value="off" checked /><span>RGB</span></label>
+        <label><input type="radio" name="depth" value="dense" /><span>RGB + Depth</span></label>
+        <label><input type="radio" name="depth" value="height" /><span>RGB + Height</span></label>
+      </fieldset>
+      <p id="mapNote" aria-live="polite"></p>
+    </div>
   </div>
   <a id="enterFocus">Enter Focus
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15M11 4l6 6-6 6"/></svg>
@@ -47,7 +51,7 @@
   <details>
     <summary>How to run a trial</summary>
     <ol>
-      <li>Choose a task and camera order. Use the same camera order for RGB and RGB + Depth. Both views are locked in Focus. The wrist camera follows the gripper.</li>
+      <li>Choose a task and keep the same camera order across RGB, RGB + Depth and RGB + Height. Both views are locked in Focus. The wrist camera follows the gripper.</li>
       <li>Enter Focus and select Copy Instrument at the top left to copy the Skydive prompt. Select Record and share the simulation tab. When you see Waiting, send the prompt to a new Skydive session.</li>
       <li>The first arm or gripper command starts the recording and timer. Select Stop when the task is complete or the timer reaches 4:00, then save your files.</li>
       <li>Select the back arrow at the top left or press Esc to return here. Each visit to Focus starts a fresh scene. Keep the trial log open in its own tab and export each task before closing it.</li>
@@ -55,6 +59,6 @@
   </details>
 </main>
 <script src="src/tasks.js"></script>
-<script src="src/trials.js?v=2"></script>
+<script src="src/trials.js?v=3"></script>
 </body>
 </html>

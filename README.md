@@ -1,12 +1,12 @@
 # Skydive in Robotics
 
-> **单臂深度对照 · Privileged depth**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从五个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB** 或 **RGB + Depth**，点击 **Enter Focus**。
+> **单臂观测对照 · RGB, depth and height**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从五个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB**、**RGB + Depth** 或 **RGB + Height**，点击 **Enter Focus**。
 >
 > **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument** 复制当前任务指令，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后再将指令发给 Skydive。首条机械臂或夹爪指令触发录像和计时。点击 **Stop** 后下载录像与 JSON 日志。
 >
-> **记录结果**　空闲时点击返回箭头 或按 Esc 返回选择页，保留设置。再次进入 Focus 会开始新一轮。**Trial log** 在独立标签页打开，手动填写结果，刷新或关闭前按任务分别导出 CSV。
+> **记录结果**　空闲时点击返回箭头或按 Esc 返回选择页，保留设置。再次进入 Focus 会开始新一轮。**Trial log** 在独立标签页打开，手动填写结果，刷新或关闭前按任务分别导出 CSV。
 >
-> Open `web/trials.html` locally. Choose a task, camera order and observation mode, then select **Enter Focus**. Compare **RGB** and **RGB + Depth** with the same prompt for each task. Export each task from **Trial log** before closing the tab. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
+> Open `web/trials.html` locally. Choose a task, camera order and observation mode, then select **Enter Focus**. **RGB** and **RGB + Depth** keep the same prompt for each task. **RGB + Height** changes only the map instructions. Export each task from **Trial log** before closing the tab. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
 >
 > 下方项目主页及演示均来自上游，网页演示不包含本分支的改动。
 
@@ -53,9 +53,13 @@ In this branch, **Single arm** on the home page opens the trial picker. For manu
 
 ### [Single-arm focus mode · 单臂简约模式](https://619lyz.github.io/skydive-in-robotics/#focus)
 
-In both observation modes the external camera stays fixed and the wrist camera follows the gripper. **RGB + Depth** adds a live depth map beside each color view. Focus has three separate buttons at the top left for **Back**, **Record** and **Copy Instrument**. When idle, select **Back** or press Esc to return to the picker. Your selections carry over, and each new trial starts fresh. In the manual simulator, leaving Focus keeps the simulation running.
+All three modes use a fixed external camera and a wrist camera that follows the gripper. **RGB + Depth** shows depth along each camera’s optical axis. **RGB + Height** shows height above the table at the same pixels, with one 0–250 mm scale for both cameras. The RGB-D API still returns axial depth.
 
-两种观测模式都固定外部相机，腕相机随夹爪移动。**RGB + Depth** 在每路彩色画面旁同步显示深度图。Focus 左上角的三个按钮依次为返回箭头、**Record** 和 **Copy Instrument**。空闲时点击返回箭头 或按 Esc 返回选择页，保留设置，再次进入时重置场景。普通手动仿真允许拖动主画面换视角，退出 Focus 时保留现场。
+三种模式都固定外部相机，腕相机随夹爪移动。**RGB + Depth** 显示各相机的光轴深度，**RGB + Height** 在对应像素上显示可见表面相对桌面的高度，两路共用 **0–250 mm** 色标。RGB-D 接口仍返回光轴深度。
+
+The top-left controls are the back arrow, **Record** and **Copy Instrument**. When idle, select the back arrow or press Esc to return to the picker. Your selections carry over, and each new trial starts fresh. In the manual simulator, leaving Focus keeps the simulation running.
+
+Focus 左上角的三个按钮依次为返回箭头、**Record** 和 **Copy Instrument**。空闲时点击返回箭头或按 Esc 返回选择页，保留设置，再次进入时重置场景。普通手动仿真允许拖动主画面换视角，退出 Focus 时保留现场。
 
 ### Single-arm prompt for Skydive · 单臂测试指令模板
 
@@ -99,7 +103,7 @@ Run from the repository root. The browser console exposes `window.skydive`. The 
 
 在仓库根目录执行命令。浏览器控制台可使用 `window.skydive`。Python 接口仅控制本地服务打开的单臂页面。
 
-To check rendering, evaluate [tests/check_observations.js](tests/check_observations.js) in a fresh, fully loaded trial tab for each observation mode. [相机与深度图自检](docs/depth.zh-CN.md#相机与深度图自检)
+To check rendering, evaluate [tests/check_observations.js](tests/check_observations.js) in a fresh, fully loaded trial tab for each of the three observation modes. [相机与观测图自检](docs/depth.zh-CN.md#相机与观测图自检)
 
 ```sh
 # Node.js 24
