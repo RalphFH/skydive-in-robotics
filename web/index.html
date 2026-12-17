@@ -34,6 +34,7 @@ Third-party notices are in licenses/.
     <link rel="stylesheet" href="src/style.css?v=3" />
     <link rel="stylesheet" href="src/welcome.css?v=6" />
     <link rel="stylesheet" href="src/focus.css?v=4" />
+    <link rel="stylesheet" href="src/depth.css" />
   </head>
   <body>
     <dialog id="welcome" aria-labelledby="welcomeTitle">
@@ -254,6 +255,11 @@ Third-party notices are in licenses/.
               <canvas id="mainView" aria-label="机械臂主视角"></canvas>
               <span class="cam-tag"><i data-icon="camera"></i><b id="mainLabel">主视角</b></span>
               <div class="toolbar">
+                <select id="depthMode" aria-label="相机观测" title="悬停测量，单击固定像素。XYZ 为所指表面相对夹爪中心的基座系偏移">
+                  <option value="off">RGB</option>
+                  <option value="z">RGB + 深度</option>
+                  <option value="xyz">RGB + 深度 + ΔXYZ</option>
+                </select>
                 <button
                   id="grid"
                   aria-label="显示桌面网格"
@@ -520,7 +526,8 @@ Third-party notices are in licenses/.
             <strong>读取状态</strong>　<code>getState()</code> 返回关节角、TCP
             位姿、夹爪开度、当前场景指令、面板显隐和更新序号。<code>capture('main')</code> 和
             <code>capture('wrist')</code> 返回 PNG 数据地址。<code>observe()</code>
-            可同步获取机器人状态及两张 640 × 400 图像。
+            可同步获取机器人状态及两张 640 × 400 图像。<code>observeRGBD()</code>
+            额外返回对齐的双路光轴深度（毫米）和内参。
           </p>
           <p>
             <strong>多轴指令</strong>　<code>step()</code> 可同时提交关节、末端与夹爪增量。<code
@@ -543,15 +550,16 @@ Third-party notices are in licenses/.
       <script src="src/kinematics.js"></script>
       <script src="src/props.js"></script>
       <script src="src/kitchen.js"></script>
-      <script src="src/scene.js?v=2"></script>
+      <script src="src/depth.js"></script>
+      <script src="src/scene.js?v=3"></script>
       <script src="vendor/mujoco.js"></script>
       <script src="src/robot-shapes.js"></script>
       <script src="src/physics.js"></script>
-      <script src="src/simulation.js?v=2"></script>
+      <script src="src/simulation.js?v=3"></script>
       <script src="src/input.js?v=3"></script>
       <script src="src/gizmo.js"></script>
-      <script src="src/ui.js?v=6"></script>
-      <script src="src/bridge.js"></script>
+      <script src="src/ui.js?v=7"></script>
+      <script src="src/bridge.js?v=2"></script>
     </template>
     <script src="src/welcome.js?v=5"></script>
   </body>

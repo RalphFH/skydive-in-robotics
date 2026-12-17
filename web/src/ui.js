@@ -415,7 +415,7 @@
     ]) {
       label.textContent = main ? '主视角' : '腕部相机';
       surface.setAttribute('aria-label', label.textContent);
-      if (compact || axisMode) surface.removeAttribute('title');
+      if (compact || axisMode || $('#depthMode').value !== 'off') surface.removeAttribute('title');
       else surface.title = main ? '拖动旋转，滚轮缩放，右键拖动平移，双击复位' : '相机跟随夹爪移动';
     }
   }
@@ -505,6 +505,17 @@
       exitFocus.click();
     }
   });
+  const params = new URLSearchParams(location.search);
+  const scene = params.get('task');
+  if (api.listScenes().some((s) => s.id === scene)) api.selectScene(scene);
+  const depthMode = $('#depthMode');
+  if (['z', 'xyz'].includes(params.get('depth'))) depthMode.value = params.get('depth');
+  depthMode.onchange = () => {
+    view.setDepth(depthMode.value);
+    depthMode.blur();
+    syncCameras();
+  };
+  view.setDepth(depthMode.value);
   syncLayout();
 
   async function copy(text) {

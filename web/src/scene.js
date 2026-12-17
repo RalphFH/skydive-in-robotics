@@ -394,8 +394,10 @@
     const arm = robot(scene);
     const orbit = new T.PerspectiveCamera(33, 1, 0.015, 18);
     const wrist = new T.PerspectiveCamera(84, 1, 0.004, 10);
+    const depth = makeDepth(renderer, scene, orbit, [canvas, secondary]);
     let yaw, elevation, distance, center;
     function resetView() {
+      depth.reset();
       yaw = -1.018;
       elevation = 0.445;
       distance = 1.711;
@@ -418,6 +420,7 @@
     function update(model) {
       model.links.forEach((state, i) => pose(arm.links[i], state));
       for (const name of ['hand', 'left', 'right']) pose(arm[name], model[name]);
+      depth.update(model.tcp.p);
       const hand = arm.hand;
       const point = (x, y, z) => vec(x, y, z).applyQuaternion(hand.quaternion).add(hand.position);
       wrist.position.copy(point(-0.052, 0, 0.052));
@@ -472,6 +475,7 @@
       secondary.getContext('2d').drawImage(canvas, 0, h - sh, sw, sh, 0, 0, sw, sh);
       renderer.setViewport(0, 0, w, h);
       renderer.render(scene, major);
+      depth.draw(major, minor, orbit.position.distanceTo(center));
     }
     const ro = new ResizeObserver(() => {
       dirty = true;
@@ -535,7 +539,7 @@
     frame.height = 400;
     // Render both observations before yielding to the event loop. The UI's
     // camera layout and pixel ratio do not affect the observation size.
-    function observe() {
+    function observe(withDepth = false) {
       const w = frame.width,
         h = frame.height,
         showGrid = table.grid.visible;
@@ -552,7 +556,11 @@
       try {
         table.grid.visible = false;
         if (canvas.width < w || canvas.height < h) renderer.setSize(w, h, false);
-        return { main: captureFrame(orbit), wrist: captureFrame(wrist) };
+        const result = { main: captureFrame(orbit), wrist: captureFrame(wrist) };
+        if (withDepth) {
+          result.depth = { main: depth.frame(orbit, w, h), wrist: depth.frame(wrist, w, h) };
+        }
+        return result;
       } finally {
         table.grid.visible = showGrid;
         draw(true);
@@ -563,9 +571,14 @@
       draw,
       resetView,
       observe,
+      setDepth(mode) {
+        depth.reset(mode);
+        dirty = true;
+      },
       objects: () => objects,
       setCameras(swap, interactive) {
         drag = null;
+        if (swapped !== swap) depth.reset();
         swapped = swap;
         orbitSurface = interactive ? (swapped ? secondary : canvas) : null;
         for (const surface of [canvas, secondary]) {

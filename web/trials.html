@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>积木归位 · Skydive 深度对照</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; font: 15px/1.7 -apple-system, "PingFang SC", sans-serif; background: #f3f6fa; color: #162740 }
+    main { width: min(1020px, 94%); margin: 36px auto }
+    header, .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap }
+    h1, h2, p { margin: 0 }
+    h1 { font-size: 30px; letter-spacing: -.03em }
+    h2 { font-size: 17px }
+    small, .note { color: #56677f; font-size: 14px }
+    header span { font-size: 13px; color: #1753c1; letter-spacing: .08em; font-weight: 650 }
+    section { margin-top: 16px; border: 1px solid #dbe3ed; background: white; border-radius: 15px; padding: 22px }
+    .launch { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 14px; margin: 16px 0 8px }
+    .launch a { border: 1px solid #c4d6f3; color: #12469c; background: #f0f6ff; border-radius: 10px; padding: 17px 18px; text-decoration: none }
+    .launch a:last-child { color: #076555; background: #eefbf8; border-color: #b3e3d9 }
+    .launch a:hover { box-shadow: 0 2px 9px #0c33671a; border-color: currentColor }
+    b { display: block; font-size: 18px; margin-bottom: 3px }
+    b::after { content: "↗"; float: right }
+    #prompt { margin-top: 14px; padding: 14px 16px; background: #f6f8fc; border-radius: 9px; user-select: all }
+    button, input, select { font: inherit; border: 1px solid #cbd6e3; border-radius: 7px; background: white; color: inherit; padding: 6px 9px }
+    button { cursor: pointer; font-weight: 500; color: #1857bd; padding-inline: 14px; font-size: 14px }
+    button:hover { background: #edf4ff }
+    button.primary { background: #205fda; color: white; border-color: transparent }
+    .sheet { overflow-x: auto; margin: 12px 0 }
+    table { width: 100%; text-align: left; border-collapse: collapse; font-size: 14px; white-space: nowrap }
+    th { color: #536882; font-weight: 500 }
+    th, td { padding: 7px 5px; border-bottom: 1px solid #e9eef5 }
+    input[type=number] { width: 72px }
+    input[type=text] { min-width: 150px; width: 100% }
+    td:nth-child(5) select { max-width: 140px }
+    .note { margin-top: 9px }
+    footer { padding: 12px 2px; font-size: 13px; color: #64748b }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><span>SKYDIVE &nbsp; / &nbsp; FRANKA PANDA</span><h1>积木归位 · 深度对照</h1></div>
+    <small>同一初始场景　每轮 4 分钟　两路相机</small>
+  </header>
+  <section>
+    <div class="row"><h2>两组共用指令</h2><button class="primary" id="copy">复制指令</button></div>
+    <p id="prompt">请实际操作当前单臂仿真，把红色 A 积木夹起，移到白底红框 A 垫子中心，松开并抬起夹爪。只看两路相机，用基座系的末端增量、步长和夹爪控件。若画面有光轴深度，请先在同一相机里分别悬停或单击积木顶面和夹爪指尖，读取毫米值，再决定怎么移动。可以切换深度图。不要重置、切换应用、查看源码或调用接口。最多 4 分钟，完成或超时就停，报告是否夹起及松手后积木的位置。</p>
+    <div class="launch">
+      <a href="index.html?task=block&amp;depth=off#focus" target="_blank" rel="noopener">
+        <b>A　仅 RGB</b>主相机和腕相机，原版按钮控制
+      </a>
+      <a href="index.html?task=block&amp;depth=z#focus" target="_blank" rel="noopener">
+        <b>B　RGB + 真值深度</b>悬停读毫米值，单击固定像素，可切换深度图
+      </a>
+    </div>
+    <p class="note">每轮从这里新开仿真，把窗口放在同一屏、保持大小不变，再新开 Skydive 任务并粘贴指令。从发送起计时。结束后停止 Skydive，截取两路画面，再回这里记录。</p>
+  </section>
+  <section>
+    <div class="row"><h2>观察记录</h2><div><button id="add">＋ 加一轮</button> <button id="save">导出 CSV</button></div></div>
+    <p class="note">「带起」指积木随夹爪离开桌面。「放稳」指松爪并抬起后，积木底面完整落在垫子上，保持 2 秒。用备注区分抓空、抬起后滑落和落点偏移。</p>
+    <div class="sheet">
+      <table>
+        <thead><tr><th>组别</th><th>首次闭爪带起</th><th>曾经带起</th><th>闭爪次数</th><th>结果</th><th>耗时 (秒)</th><th>深度取样</th><th>备注 / 截图名</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="note">若窗口被挡、控制权冲突或指令没送达，选「未有效启动」，排除后重试。若正常接收指令却没有动作，单独记「无动作」。深度取样按能观察到的光标与读数变化填写。</p>
+    <footer id="status" role="status">手动填写，记录仅留在当前页面，关闭或刷新前请导出 CSV。</footer>
+  </section>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
+  const yesNo = ['—', '是', '否', '不确定'];
+  function addRow(group) {
+    const tr = byId('rows').insertRow();
+    const fields = [
+      ['A', 'B'], yesNo, yesNo, 'number',
+      ['—', '放稳', '未放稳', '超时', '无动作', '未有效启动', '不确定'],
+      'number', ['—', '有', '没看到', '不适用'], 'text',
+    ];
+    fields.forEach((field, i) => {
+      const el = document.createElement(Array.isArray(field) ? 'select' : 'input');
+      if (Array.isArray(field)) field.forEach(text => el.add(new Option(text, text)));
+      else {
+        el.type = field;
+        if (field === 'number') el.min = '0';
+      }
+      el.setAttribute('aria-label', headings[i]);
+      tr.insertCell().append(el);
+    });
+    tr.cells[0].firstChild.value = group;
+    if (group === 'A') tr.cells[6].firstChild.value = '不适用';
+    tr.cells[0].firstChild.onchange = e => {
+      tr.cells[6].firstChild.value = e.target.value === 'A' ? '不适用' : '—';
+    };
+  }
+  addRow('A');
+  addRow('B');
+  byId('add').onclick = () => addRow(byId('rows').rows.length % 2 ? 'B' : 'A');
+  byId('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(byId('prompt').innerText);
+      byId('copy').textContent = '已复制';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(byId('prompt'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      byId('copy').textContent = '已选中，请手动复制';
+    }
+  };
+  byId('save').onclick = () => {
+    const rows = [...byId('rows').rows].map(row =>
+      [...row.cells].map(cell => cell.firstChild.value));
+    const quote = s => '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
+    const csv = [headings, ...rows].map(r => r.map(quote).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff', csv], {type:'text/csv;charset=utf-8'}));
+    a.download = 'skydive-block-' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+</script>
+</body>
+</html>

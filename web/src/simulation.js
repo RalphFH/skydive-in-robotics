@@ -284,6 +284,7 @@
       reset,
       capture: (camera) => view.capture(camera),
       observe: () => ({ state: getState(), ...view.observe() }),
+      observeRGBD: () => ({ state: getState(), ...view.observe(true) }),
       subscribe(fn) {
         if (typeof fn !== 'function') throw new TypeError('请传入回调函数');
         listeners.add(fn);

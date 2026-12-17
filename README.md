@@ -1,5 +1,10 @@
 # Skydive in Robotics
 
+> **单臂深度对照实验 · Privileged depth**
+> 下载此分支，解压后用桌面浏览器打开 [web/trials.html](web/trials.html)，复制指令并选择 A 或 B。每轮独立启动 Skydive，手动记录结果，可导出 CSV。无需 Python。
+> Open `web/trials.html` locally to compare RGB against RGB plus simulated depth on the same block task. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
+> 下方项目主页及演示均来自上游，网页演示不包含本分支的改动。
+
 Can OpenAI Skydive complete simulated robot manipulation tasks using only camera views and on-screen controls?
 
 只看相机画面、只用屏幕控件，OpenAI Skydive 能完成机械臂仿真任务吗？

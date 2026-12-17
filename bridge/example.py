@@ -3,6 +3,8 @@
 """
 import base64
 import json
+import sys
+from array import array
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -24,6 +26,22 @@ def call(method, *args):
     if not reply["ok"]:
         raise RuntimeError(reply["error"])
     return reply["result"]
+
+
+def decode_depth(camera):
+    """解码 call("observeRGBD")["depth"]["wrist"] 或 ["main"]。
+
+    返回按行排列的相机轴向深度（毫米），0 表示无效。
+    左上角为原点，像素 (u, v) 取值为 depth[v * camera["width"] + u]。
+    """
+    raw = base64.b64decode(camera["mm16le"], validate=True)
+    if len(raw) != 2 * camera["width"] * camera["height"]:
+        raise ValueError("深度数据长度与图像尺寸不匹配")
+    depth = array("H")
+    depth.frombytes(raw)
+    if sys.byteorder != "little":
+        depth.byteswap()
+    return depth
 
 
 def snapshot(camera="wrist"):

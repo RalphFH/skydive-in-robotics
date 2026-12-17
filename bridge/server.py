@@ -12,6 +12,7 @@ ok 表示调用成功，具体运动结果以 result 为准。超时后指令可
 服务只监听本机，同机程序可直接访问；使用结束后按 Ctrl+C 退出。
 """
 import argparse
+import base64
 import json
 import math
 import mimetypes
@@ -25,7 +26,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1] / "web"
-PAGES = {"/": ROOT / "index.html", "/dual/": ROOT / "dual" / "index.html"}
+PAGES = {"/": ROOT / "index.html", "/dual/": ROOT / "dual" / "index.html",
+         "/trials.html": ROOT / "trials.html"}
 STATIC = {".js", ".css", ".woff", ".woff2", ".ttf", ".png", ".jpg", ".webp",
           ".svg", ".ico", ".bin", ".wasm", ".glb"}
 POLL = 8
@@ -80,7 +82,25 @@ def valid_call(method, args):
         return len(args) == 1 and number(args[0])
     if method == "capture":
         return len(args) == 1 and args[0] in ("main", "wrist")
-    return method in ("listScenes", "getState", "observe", "reset") and not args
+    return method in ("listScenes", "getState", "observe", "observeRGBD", "reset") and not args
+
+
+def valid_depth(camera):
+    fields = {"width", "height", "fx", "fy", "cx", "cy", "mm16le"}
+    if not (isinstance(camera, dict) and camera.keys() == fields
+            and type(camera["width"]) is int and camera["width"] == 640
+            and type(camera["height"]) is int and camera["height"] == 400
+            and camera["cx"] == 319.5 and camera["cy"] == 199.5
+            and all(number(camera[k]) and camera[k] > 0 for k in ("fx", "fy"))):
+        return False
+    encoded = camera["mm16le"]
+    size = camera["width"] * camera["height"] * 2
+    if not isinstance(encoded, str) or len(encoded) != 4 * ((size + 2) // 3):
+        return False
+    try:
+        return len(base64.b64decode(encoded, validate=True)) == size
+    except ValueError:
+        return False
 
 
 def public_result(method, result):
@@ -95,10 +115,18 @@ def public_result(method, result):
             isinstance(s, dict) and {"id", "title", "instruction"} <= s.keys()
             and s.keys() <= {"id", "title", "instruction", "ref"}
             and all(isinstance(v, str) for v in s.values()) for s in result)
-    if method == "observe":
-        if not (isinstance(result, dict) and result.keys() == {"state", "main", "wrist"}
+    if method in ("observe", "observeRGBD"):
+        expected = {"state", "main", "wrist"}
+        if method == "observeRGBD":
+            expected.add("depth")
+        if not (isinstance(result, dict) and result.keys() == expected
                 and image(result["main"]) and image(result["wrist"])):
             return False
+        if method == "observeRGBD":
+            depth = result["depth"]
+            if not (isinstance(depth, dict) and depth.keys() == {"main", "wrist"}
+                    and all(map(valid_depth, depth.values()))):
+                return False
         result = result["state"]
     fields = {"revision", "jointsDeg", "tcp", "gripperMm", "sceneId",
               "sceneTitle", "instruction", "controls"}

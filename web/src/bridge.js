@@ -21,6 +21,7 @@
     'reset',
     'capture',
     'observe',
+    'observeRGBD',
   ]);
   let session;
   function post(name, data, keepalive = false) {
