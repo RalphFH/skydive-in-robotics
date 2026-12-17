@@ -472,6 +472,7 @@
   // The manual simulator reuses its scene in Focus. Paired trials return
   // to the task picker and start from a fresh scene on the next entry.
   const focusButton = $('#focusMode');
+  const focusActions = $('#focusActions');
   const exitFocus = $('#exitFocus');
   const copySkydive = $('#copySkydive');
   const posePanel = $('.pose');
@@ -499,10 +500,12 @@
     syncCameras();
     if (compact && !axisMode) $('#buttons').append(posePanel);
     else if (posePanel.parentNode !== $('.lower-deck')) $('.lower-deck').append(posePanel);
-    if (compact) $(axisMode ? '.pad-claw h3' : '.grip > .row').append(copySkydive, recordTrial, exitFocus);
+    if (compact) focusActions.append(recordTrial, copySkydive);
     else $('.scene-header').append(copySkydive, recordTrial);
+    copySkydive.querySelector('.prompt-name').textContent = compact ? ' Instrument' : ' prompt';
+    copySkydive.setAttribute('aria-label', compact ? 'Copy Instrument' : 'Copy Skydive prompt');
+    focusActions.hidden = !compact;
     SkydiveRecorder.event('layout', { compact });
-    exitFocus.hidden = !compact;
     view.grid(!compact && $('#grid').getAttribute('aria-pressed') === 'true');
     window.scrollTo(0, 0);
   }
@@ -530,7 +533,7 @@
       event.key === 'Escape' &&
       !event.repeat &&
       !$('dialog[open]') &&
-      !exitFocus.hidden &&
+      !focusActions.hidden &&
       !event.target.matches('input[type="text"], textarea') &&
       !document.fullscreenElement
     ) {

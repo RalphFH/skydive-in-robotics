@@ -85,7 +85,7 @@ body:not(.focus-mode) .viewport .depth-info {
   body:not(.focus-mode) .viewport .depth-info { top: 54px; right: 10px; }
 }
 
-/* Paired focus trials keep the same projection and RGB resolution in A and C.
+/* Paired focus trials keep the same projection and RGB resolution in both modes.
    The header is outside the image, including on the wrist camera. */
 .dense-map, .dense-legend { display: none; }
 .fixed-cameras :is(#mainView, #wristView, .dense-map) { object-fit: contain; }
@@ -195,7 +195,7 @@ body:not(.focus-mode) .viewport .depth-info {
   /* Both rows have the same 8:5 cameras. Let the whitespace sit outside
      the images and their labels, even when the window is very wide. */
   .fixed-cameras.focus-mode:not(.axis-mode) :is(.viewport, .wrist-panel) {
-    --max-tile: calc((max(620px, 100dvh) - 3 * var(--gap) - 2 * var(--strip)) * .8);
+    --max-tile: calc((var(--camera-room) - 3 * var(--gap) - 2 * var(--strip)) * .8);
     justify-self: center;
     max-width: var(--max-tile);
   }
@@ -216,7 +216,8 @@ body:not(.focus-mode) .viewport .depth-info {
     --controls: clamp(370px, 28vw, 480px);
     grid-template-columns: minmax(0, 1fr) var(--controls);
     grid-template-rows: repeat(2, minmax(0, 1fr));
-    min-height: 620px;
+    --camera-room: max(560px, var(--focus-room));
+    min-height: 560px;
   }
   .focus-mode.paired #buttons.control-column {
     grid-area: 1 / 2 / 3 / 3;
@@ -229,7 +230,7 @@ body:not(.focus-mode) .viewport .depth-info {
   .fixed-cameras.focus-mode.paired #buttons.joint-hidden:not(.ee-hidden) {
     /* Align the control column with both camera rows on a tall display. */
     align-self: center;
-    height: clamp(562px, (100vw - var(--controls) - 4 * var(--gap)) * .625 + 2 * var(--strip) + var(--gap), 100%);
+    height: clamp(min(562px, 100%), (100vw - var(--controls) - 4 * var(--gap)) * .625 + 2 * var(--strip) + var(--gap), 100%);
   }
   .focus-mode.paired #buttons.joint-hidden.ee-hidden { grid-template-rows: auto; }
   .focus-mode.paired #buttons.joint-hidden .motion { gap: clamp(10px, 2.4dvh, 24px); }
@@ -275,13 +276,3 @@ body:not(.focus-mode) .viewport .depth-info {
 .focus-mode.paired #buttons :is(.pair button, .grip-controls button):hover { background: #e8e8ed; }
 .focus-mode.paired #buttons [data-motion].held { color: white; background: var(--accent); }
 .focus-mode.paired #buttons #width { color: #6e6e73; margin-left: 8px; }
-.focus-mode.paired #buttons :is(#copySkydive, #recordTrial) { border: 0; border-radius: 99px; }
-.focus-mode.paired #buttons :is(#copySkydive, #recordTrial[data-mode='idle']) { background: #f5f5f7; color: #1d1d1f; }
-.focus-mode.paired #buttons :is(#copySkydive, #recordTrial):hover { background: #e8e8ed; }
-.focus-mode.paired #copySkydive svg { display: none; }
-@container (min-width: 326px) {
-  .focus-mode.paired #copySkydive > span { display: inline; }
-}
-@container (max-width: 325px) {
-  .focus-mode.paired #copySkydive svg { display: block; }
-}

@@ -135,6 +135,8 @@
 /* Each camera owns a clean rectangle. No controls float on its image. */
 .focus-mode {
   --gap: clamp(8px, 1.35dvh, 16px);
+  --action-size: clamp(36px, 4.8dvh, 42px);
+  --focus-room: calc(100dvh - var(--gap) - var(--action-size));
   --deck: clamp(220px, 34dvh, 375px);
   --pad: clamp(14px, 1.4vw, 25px);
 }
@@ -144,7 +146,7 @@
   display: none;
 }
 .focus-mode main {
-  height: 100dvh;
+  height: var(--focus-room);
   min-height: 530px;
   max-width: none;
   padding: var(--gap);
@@ -175,29 +177,6 @@
   flex: 1;
   padding: 0 0 6px;
 }
-.focus-mode #exitFocus {
-  flex: none;
-  margin-left: auto;
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  color: #63748a;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-.focus-mode #exitFocus svg {
-  display: block;
-  color: inherit;
-  width: 18px;
-  height: 18px;
-}
-.focus-mode #exitFocus:hover,
-.focus-mode #exitFocus:focus-visible {
-  background: var(--tint);
-  color: var(--accent);
-}
-
 /* Button controls share one row below the video, with no slots for hidden panels. */
 .focus-mode:not(.axis-mode) {
   --deck: clamp(302px, 40dvh, 450px);
@@ -326,7 +305,7 @@
   }
   .focus-mode:not(.axis-mode) main {
     height: auto;
-    min-height: 100dvh;
+    min-height: var(--focus-room);
     grid-template-rows: minmax(220px, 1fr) auto;
   }
   .focus-mode #buttons .joint {
@@ -457,9 +436,7 @@
 }
 
 /* One copy action travels with the layout, never over a camera or a movement key. */
-.scene-header,
-.focus-mode .grip > .row,
-.focus-mode .pad-claw h3 {
+.scene-header {
   container-type: inline-size;
 }
 .scene-header .model { margin-left: 0; }
@@ -477,13 +454,6 @@
 }
 #copySkydive svg { width: 16px; height: 16px; color: inherit; }
 #copySkydive:hover { background: #e2ecff; border-color: #96b9fb; }
-.focus-mode #copySkydive {
-  height: 29px;
-  padding: 0 8px;
-  margin-left: auto;
-  font-size: 12px;
-}
-.focus-mode #exitFocus { margin-left: 5px; }
 @container (max-width: 725px) {
   body .scene-header .model { display: none; }
 }
@@ -491,10 +461,46 @@
   .scene-header #copySkydive .prompt-name { display: none; }
 }
 @container (max-width: 355px) {
-  #copySkydive .prompt-name { display: none; }
   .scene-header #copySkydive > span { display: none; }
 }
-@container (max-width: 268px) {
-  .focus-mode #copySkydive > span { display: none; }
-  .focus-mode #copySkydive { padding: 0 5px; }
+
+/* Separate tap targets above the camera views. Keep the elapsed time visible. */
+#focusActions {
+  display: flex;
+  width: fit-content;
+  padding: var(--gap) 0 0 var(--gap);
+  gap: 10px;
+}
+#focusActions button {
+  height: var(--action-size);
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -.015em;
+  box-shadow: 0 1px 3px #0000000d, 0 2px 8px #00000006;
+}
+#focusActions #exitFocus,
+#focusActions #recordTrial[data-mode="idle"] {
+  color: #1d1d1f;
+  background: white;
+  border: 1px solid #00000010;
+}
+#focusActions #exitFocus { width: var(--action-size); }
+#focusActions #exitFocus svg { width: 20px; height: 20px; stroke-width: 2.3; }
+#focusActions #exitFocus:hover,
+#focusActions #recordTrial[data-mode="idle"]:hover { background: #e8e8ed; }
+#focusActions #recordTrial { width: 114px; }
+#focusActions #copySkydive {
+  padding-inline: 18px;
+  gap: 8px;
+  background: #0071e3;
+  border: 0;
+  color: white;
+}
+#focusActions #copySkydive:hover { background: #0077ed; }
+@media (max-width: 385px) {
+  #focusActions { gap: 6px; }
+  #focusActions button { font-size: 13px; }
+  #focusActions #recordTrial { width: 100px; padding-inline: 4px; }
+  #focusActions #copySkydive { padding-inline: 12px; gap: 5px; }
 }

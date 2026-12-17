@@ -2,9 +2,9 @@
 
 > **单臂深度对照 · Privileged depth**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从五个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB** 或 **RGB + Depth**，点击 **Enter Focus**。
 >
-> **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 中复制当前任务指令，点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后再将指令发给 Skydive。首条机械臂或夹爪指令触发录像和计时。点击 **Stop** 后下载录像与 JSON 日志。
+> **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument** 复制当前任务指令，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后再将指令发给 Skydive。首条机械臂或夹爪指令触发录像和计时。点击 **Stop** 后下载录像与 JSON 日志。
 >
-> **记录结果**　空闲时按 Esc 返回选择页，保留设置。再次进入 Focus 会开始新一轮。**Trial log** 在独立标签页打开，手动填写结果，刷新或关闭前按任务分别导出 CSV。
+> **记录结果**　空闲时点击返回箭头 或按 Esc 返回选择页，保留设置。再次进入 Focus 会开始新一轮。**Trial log** 在独立标签页打开，手动填写结果，刷新或关闭前按任务分别导出 CSV。
 >
 > Open `web/trials.html` locally. Choose a task, camera order and observation mode, then select **Enter Focus**. Compare **RGB** and **RGB + Depth** with the same prompt for each task. Export each task from **Trial log** before closing the tab. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
 >
@@ -53,9 +53,9 @@ In this branch, **Single arm** on the home page opens the trial picker. For manu
 
 ### [Single-arm focus mode · 单臂简约模式](https://619lyz.github.io/skydive-in-robotics/#focus)
 
-In both observation modes the external camera stays fixed and the wrist camera follows the gripper. **RGB + Depth** adds a live depth map beside each color view. Use **Copy prompt**, **Record** and the motion controls in Focus. When idle, press Esc or use the exit button to return to the picker. Your selections carry over, and each new trial starts fresh. In the manual simulator, leaving Focus keeps the simulation running.
+In both observation modes the external camera stays fixed and the wrist camera follows the gripper. **RGB + Depth** adds a live depth map beside each color view. Focus has three separate buttons at the top left for **Back**, **Record** and **Copy Instrument**. When idle, select **Back** or press Esc to return to the picker. Your selections carry over, and each new trial starts fresh. In the manual simulator, leaving Focus keeps the simulation running.
 
-两种观测模式都固定外部相机，腕相机随夹爪移动。**RGB + Depth** 在每路彩色画面旁同步显示深度图。Focus 中可复制指令、录制和操控。空闲时按 Esc 或点退出按钮返回选择页，保留设置，再次进入时重置场景。普通手动仿真允许拖动主画面换视角，退出 Focus 时保留现场。
+两种观测模式都固定外部相机，腕相机随夹爪移动。**RGB + Depth** 在每路彩色画面旁同步显示深度图。Focus 左上角的三个按钮依次为返回箭头、**Record** 和 **Copy Instrument**。空闲时点击返回箭头 或按 Esc 返回选择页，保留设置，再次进入时重置场景。普通手动仿真允许拖动主画面换视角，退出 Focus 时保留现场。
 
 ### Single-arm prompt for Skydive · 单臂测试指令模板
 

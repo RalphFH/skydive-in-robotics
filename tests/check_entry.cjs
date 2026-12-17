@@ -24,6 +24,19 @@ const url = (path) => new URL(path, home).href;
       page.waitForFunction((id) => window.skydive?.getState().sceneId === id, name, {
         timeout: 45000,
       });
+    const checkFocusActions = async () => {
+      await page.waitForSelector('#focusActions #copySkydive');
+      const buttons = await page.locator('#focusActions button').evaluateAll(nodes => nodes.map(button => {
+        const { x, y, right, bottom } = button.getBoundingClientRect();
+        return { id: button.id, label: button.innerText, x, y, right, bottom };
+      }));
+      assert.deepEqual(buttons.map(b => b.id), ['exitFocus', 'recordTrial', 'copySkydive']);
+      const [back, record, copy] = buttons;
+      assert.equal(record.label, 'Record');
+      assert.equal(copy.label, 'Copy Instrument');
+      assert.ok(back.x < 40 && back.y < 40 && back.right < record.x && record.right < copy.x);
+      assert.ok(copy.bottom <= (await page.locator('.viewport').boundingBox()).y);
+    };
     await page.goto(home);
     await page.waitForSelector('#welcome[open] #enterDual');
     assert.match(await page.getAttribute('#changelog', 'href'), /\/blob\/main\/CHANGELOG\.md/);
@@ -72,7 +85,7 @@ const url = (path) => new URL(path, home).href;
     await page.waitForSelector('body.focus-mode #recordTrial');
     assert.equal(await page.textContent('#mainLabel'), 'Wrist camera');
     assert.equal(await page.textContent('#depthMode option:checked'), 'RGB + Depth');
-    assert.ok(await page.isVisible('#copySkydive'));
+    await checkFocusActions();
     assert.ok(await page.isVisible('#buttons'));
     assert.equal(await page.locator('.dense-map:visible').count(), 2);
     await page.keyboard.press('Escape');
@@ -87,8 +100,11 @@ const url = (path) => new URL(path, home).href;
     await waitForScene('spatial03');
     await page.click('#tryFocus');
     await page.waitForSelector('body.focus-mode');
-    await page.keyboard.press('Escape');
+    await checkFocusActions();
+    await page.click('#exitFocus');
     await page.waitForSelector('body:not(.focus-mode) #focusMode');
+    assert.ok(await page.isHidden('#focusActions'));
+    assert.equal(await page.innerText('.scene-header #copySkydive'), 'Copy prompt');
     await page.goto(url('#focus'));
     await page.reload();
     await waitForScene('spatial03');

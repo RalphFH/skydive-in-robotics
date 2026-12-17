@@ -41,7 +41,6 @@
 }
 #recordTrial[data-mode="busy"] i { background: #8b9aad; }
 #bar #recordTrial { height: 35px; }
-.focus-mode #recordTrial { height: 29px; width: 96px; padding: 0 5px; margin-left: 5px; font-size: 12px; }
 @container (max-width: 850px) {
   body .scene-header .model { display: none; }
 }
@@ -52,17 +51,6 @@
   .scene-header #copySkydive > span, .scene-header #recordTrial span { display: none; }
   .scene-header #recordTrial { width: 33px; padding: 0; }
   .scene-header { gap: 6px; }
-}
-@container (max-width: 455px) {
-  .focus-mode #copySkydive .prompt-name { display: none; }
-}
-@container (max-width: 360px) {
-  .focus-mode #copySkydive > span { display: none; }
-  .focus-mode #copySkydive { padding: 0 5px; }
-}
-@container (max-width: 308px) {
-  .focus-mode #recordTrial { width: 27px; padding: 0; }
-  .focus-mode #recordTrial span { display: none; }
 }
 @media (min-width: 1091px) and (max-width: 1180px),
        (min-width: 1251px) and (max-width: 1330px), (max-width: 740px) {
