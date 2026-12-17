@@ -190,6 +190,7 @@
     gizmo.stop();
     manual.stop();
     axisMode = axis;
+    SkydiveRecorder.event('control-mode', { axisMode });
     document.body.classList.toggle('axis-mode', axis);
     $('#axisMode').setAttribute('aria-pressed', axis);
     $('#buttonMode').setAttribute('aria-pressed', !axis);
@@ -285,6 +286,7 @@
       return button;
     });
     function apply(value) {
+      if (value !== step.value) SkydiveRecorder.event('step', { control: field.id, value });
       step.value = value;
       field.value = String(value);
       box.classList.toggle('custom', !presets.includes(value));
@@ -381,6 +383,7 @@
         gizmo.stop();
         manual.stop();
         frame = name;
+        SkydiveRecorder.event('frame', { frame });
         for (const [key, buttons] of Object.entries(frameButtons))
           for (const b of buttons) $(b).setAttribute('aria-pressed', key === name);
       };
@@ -405,6 +408,7 @@
   function swap(on) {
     gizmo.stop();
     swapped = on;
+    SkydiveRecorder.event('cameras', { swapped });
     syncCameras();
   }
   function syncCameras() {
@@ -485,8 +489,9 @@
     syncCameras();
     if (compact && !axisMode) $('#buttons').append(posePanel);
     else if (posePanel.parentNode !== $('.lower-deck')) $('.lower-deck').append(posePanel);
-    if (compact) $(axisMode ? '.pad-claw h3' : '.grip > .row').append(copySkydive, exitFocus);
-    else $('.scene-header').append(copySkydive);
+    if (compact) $(axisMode ? '.pad-claw h3' : '.grip > .row').append(copySkydive, recordTrial, exitFocus);
+    else $('.scene-header').append(copySkydive, recordTrial);
+    SkydiveRecorder.event('layout', { compact });
     exitFocus.hidden = !compact;
     view.grid(!compact && $('#grid').getAttribute('aria-pressed') === 'true');
     window.scrollTo(0, 0);
@@ -513,11 +518,17 @@
   const depthMode = $('#depthMode');
   if (['z', 'xyz'].includes(params.get('depth'))) depthMode.value = params.get('depth');
   depthMode.onchange = () => {
+    SkydiveRecorder.event('depth-mode', { depth: depthMode.value });
     view.setDepth(depthMode.value);
     depthMode.blur();
     syncCameras();
   };
   view.setDepth(depthMode.value);
+  const recordTrial = SkydiveRecorder.bind(copySkydive, api.getState, () => ({
+    arms: 1, frame, axisMode, compact, swapped, trial: params.get('trial') === '1',
+    depth: depthMode.value, jointDeg: jointStep.value,
+    translationMm: transStep.value, rotationDeg: rotStep.value,
+  }));
   syncLayout();
 
   SkydivePrompt.bind(copySkydive, () => SkydivePrompt.single(state, {

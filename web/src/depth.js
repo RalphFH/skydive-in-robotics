@@ -99,10 +99,12 @@
       let camera, readMap, orbitDistance;
       // A click retains a pixel (not an object). On hover, preview the new pixel.
       const pin = new T.Vector2();
-      function probe() {
+      const cameraName = () => camera === orbit ? 'main' : 'wrist';
+      function probe(kind) {
         if (!camera || root.hidden) return;
-        point.style.left = (cursor.x + 1) * 50 + '%';
-        point.style.top = (1 - cursor.y) * 50 + '%';
+        const x = (cursor.x + 1) / 2, y = (1 - cursor.y) / 2;
+        point.style.left = x * 100 + '%';
+        point.style.top = y * 100 + '%';
         ray.setFromCamera(cursor, camera);
         // Raycaster alone would also hit cached, invisible task scenes.
         const meshes = [];
@@ -114,33 +116,40 @@
           return z >= camera.near && z <= camera.far;
         });
         const p = hit?.point;
-        const z = p && -p.clone().applyMatrix4(camera.matrixWorldInverse).z;
-        $('strong').textContent = p ? Math.round(z * 1000) + ' mm' : '—';
+        const zMm = p ? Math.round(-p.clone().applyMatrix4(camera.matrixWorldInverse).z * 1000) : null;
+        $('strong').textContent = p ? zMm + ' mm' : '—';
         const offset = $('.depth-offset');
         offset.hidden = mode !== 'xyz';
-        offset.textContent = mode === 'xyz' && p
-          ? '相对夹爪 · 基座系  ' + p.sub(tcp).toArray().map((v, i) => {
-              const mm = Math.round(v * 1000);
-              return 'XYZ'[i] + (mm > 0 ? '+' : '') + mm;
-            }).join('  ') + ' mm'
+        const deltaMm = mode === 'xyz' && p
+          ? p.sub(tcp).toArray().map((v) => Math.round(v * 1000)) : null;
+        offset.textContent = deltaMm
+          ? '相对夹爪 · 基座系  ' + deltaMm.map((mm, i) =>
+              'XYZ'[i] + (mm > 0 ? '+' : '') + mm).join('  ') + ' mm'
           : '';
-      }
-      let pending = false;
-      function schedule() {
-        if (pending) return;
-        pending = true;
-        requestAnimationFrame(() => {
-          pending = false;
-          probe();
+        // Camera redraws and restoring the pin also refresh the readout.
+        // Only pointer samples are evidence of interaction.
+        if (kind) window.SkydiveRecorder?.event('depth-sample', {
+          camera: cameraName(), mode, kind, x, y, zMm, map: !map.hidden,
+          ...(mode === 'xyz' ? { deltaMm } : {}),
         });
+      }
+      let hoverFrame = null;
+      function cancelHover() {
+        if (hoverFrame !== null) cancelAnimationFrame(hoverFrame);
+        hoverFrame = null;
       }
       function locate(e) {
         const r = surface.getBoundingClientRect();
-        cursor.set(2 * (e.clientX - r.left) / r.width - 1, 1 - 2 * (e.clientY - r.top) / r.height);
-        schedule();
+        cursor.set(2 * (e.clientX - r.left) / r.width - 1, 1 - 2 * (e.clientY - r.top) / r.height)
+          .clampScalar(-1, 1);
       }
       surface.addEventListener('pointermove', (e) => {
-        if (!root.hidden && !e.buttons) locate(e);
+        if (root.hidden || e.buttons) return;
+        locate(e);
+        hoverFrame ??= requestAnimationFrame(() => {
+          hoverFrame = null;
+          probe('hover');
+        });
       });
       let start;
       surface.addEventListener('pointerdown', (e) => {
@@ -148,12 +157,15 @@
       });
       surface.addEventListener('click', (e) => {
         if (root.hidden || !start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 3) return;
+        cancelHover();
         locate(e);
         pin.copy(cursor);
+        probe('pin');
       });
       surface.addEventListener('pointerleave', () => {
+        cancelHover();
         cursor.copy(pin);
-        if (!root.hidden) schedule();
+        probe();
       });
       function paint() {
         const near = camera === orbit ? Math.max(15, orbitDistance - 800) : 35;
@@ -177,18 +189,24 @@
         ctx.putImageData(img, 0, 0);
         $('.depth-scale').innerHTML = near + ' <i></i> ' + far + ' mm';
       }
-      button.onclick = () => {
+      function toggleMap() {
         map.hidden = !map.hidden;
         $('.depth-scale').hidden = map.hidden;
         button.setAttribute('aria-pressed', !map.hidden);
         button.textContent = map.hidden ? '深度图' : '返回 RGB';
         if (!map.hidden) paint();
+      }
+      button.onclick = () => {
+        toggleMap();
+        window.SkydiveRecorder?.event('depth-map', { camera: cameraName(), mode, enabled: !map.hidden });
       };
       return {
         reset() {
+          cancelHover();
+          start = undefined;
           pin.set(0, 0);
           cursor.copy(pin);
-          if (!map.hidden) button.click();
+          if (!map.hidden) toggleMap();
           root.hidden = mode === 'off';
         },
         draw(cam, distance) {

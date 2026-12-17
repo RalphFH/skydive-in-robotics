@@ -88,6 +88,16 @@
     return target;
   }
 
+  // Recording is optional. A failed recording must never block the robot.
+  function notifyRecorder(notify) {
+    try {
+      const recorder = root.SkydiveRecorder;
+      if (recorder && recorder.active !== false) notify(recorder);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   root.createDualSimulation = function (mj, onState, onError) {
     const view = root.createDualView({ bases, table });
     let physics,
@@ -121,6 +131,7 @@
       });
       view.update(models);
       onState(state);
+      notifyRecorder((recorder) => recorder.state(state));
     }
     function commit(home = false) {
       // Count accepted actions and scene changes, never object motion or repaints.
@@ -133,6 +144,7 @@
     }
     function selectScene(name, layout = 0) {
       if (!Object.hasOwn(tasks, name)) throw new RangeError('未知双臂任务');
+      if (physics) notifyRecorder((recorder) => recorder.interrupt('scene-change'));
       const next = root.DualTasks.create(view.scene, name, layout);
       let nextPhysics;
       try {
@@ -149,6 +161,7 @@
       return commit(true);
     }
     const reset = () => {
+      notifyRecorder((recorder) => recorder.interrupt('reset'));
       physics.reset();
       return commit(true);
     };
@@ -159,6 +172,23 @@
       for (const side of Object.keys(action)) {
         goals[side] = plan(side, action[side], physics.read(side));
       }
+      // One linked gesture yields one event, in the original coordinate frame.
+      notifyRecorder((recorder) => {
+        const targets = {};
+        for (const [side, { q, gap }] of Object.entries(goals)) {
+          const { ee, frame = 'world', gripper } = action[side];
+          const target = { delta: {} };
+          if (q) target.jointsDeg = Array.from(q, (v) => number(v * deg));
+          if (gap !== undefined) target.gripperMm = gap;
+          if (ee) {
+            target.delta.eeMmDeg = Array.from(ee);
+            target.delta.frame = frame;
+          }
+          if (gripper !== undefined) target.delta.gripperMm = gripper;
+          targets[side] = target;
+        }
+        recorder.command(getState, targets);
+      });
       physics.drive(goals);
       return commit();
     }

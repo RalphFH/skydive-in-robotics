@@ -2,6 +2,8 @@
 
 > **复制 Skydive 指令**　进入单臂或双臂仿真后，在任务栏点击「复制 Skydive 指令」。简约模式下按钮位于夹爪标题旁。粘贴到 Skydive 即可开始当前任务。
 >
+> **[实验录制](docs/depth.zh-CN.md#实验录制)**　发送指令前点击「准备录制」，选择当前仿真标签页。结束后可在本地下载无声录像和同名 JSON 动作日志。
+>
 > **单臂深度对照实验 · Privileged depth**
 > 下载此分支，解压后用桌面浏览器打开 [web/trials.html](web/trials.html)，复制指令并选择 A 或 B。每轮独立启动 Skydive，手动记录结果，可导出 CSV。无需 Python。
 > Open `web/trials.html` locally to compare RGB against RGB plus simulated depth on the same block task. [实验说明与 RGB-D API](docs/depth.zh-CN.md)

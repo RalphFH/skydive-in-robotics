@@ -47,6 +47,7 @@
         warn(new Error('步长范围 0.01–' + limit + ' ' + units));
         v = current;
       }
+      if (current !== v) SkydiveRecorder.event('step', { control: id, value: v });
       current = v;
       input.value = v;
       for (const c of choices) pressed(c, +c.dataset.step === v);
@@ -238,6 +239,7 @@
   function sync(on) {
     stop();
     linked = on;
+    SkydiveRecorder.event('sync', { linked });
     pressed($('sync'), on);
     document.body.classList.toggle('linked', on);
   }
@@ -263,6 +265,7 @@
     $(key).onclick = () => {
       stop();
       frame = key;
+      SkydiveRecorder.event('frame', { frame });
       for (const k of ['world', 'tool']) pressed($(k), k === key);
     };
   document.addEventListener('keydown', (e) => {
@@ -282,6 +285,9 @@
   (async () => {
     api = window.createDualSimulation(await window.loadPhysicsEngine(), render, fatal);
     window.skydive = api;
+    SkydiveRecorder.bind($('copySkydive'), api.getState, () => ({
+      arms: 2, depth: 'off', frame, linked, translationMm: mm(), rotationDeg: deg(),
+    }));
     $('busy').hidden = true;
     document.querySelector('main').inert = false;
   })().catch(fatal);

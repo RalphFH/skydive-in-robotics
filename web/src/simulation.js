@@ -89,6 +89,16 @@
       throw new RangeError('动作受限');
   }
 
+  // Recording is optional. A failed recording must never block the robot.
+  function notifyRecorder(notify) {
+    try {
+      const recorder = window.SkydiveRecorder;
+      if (recorder && recorder.active !== false) notify(recorder);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   window.createSimulation = function (mj, onState, onInterrupt = () => {}) {
     let config = tasks[0],
       controls = { joint: false, ee: true };
@@ -143,6 +153,7 @@
       serial++;
       const state = getState();
       onState(state);
+      notifyRecorder((recorder) => recorder.state(state));
       for (const f of listeners) {
         try {
           f(state);
@@ -165,9 +176,28 @@
         throw new RangeError('夹爪开度应为 0 到 80 mm');
       return gap;
     }
-    function execute(q, gap) {
+    function recordCommand(q, gap, input) {
+      notifyRecorder((recorder) => {
+        const target = {};
+        if (q) target.jointsDeg = Array.from(q, (v) => rounded(v / rad));
+        if (gap !== undefined) target.gripperMm = gap;
+        if (input) {
+          const delta = {};
+          if (input.joints) delta.jointsDeg = Array.from(input.joints);
+          if (input.ee) {
+            delta.eeMmDeg = Array.from(input.ee);
+            delta.frame = input.frame ?? 'world';
+          }
+          if (input.gripper !== undefined) delta.gripperMm = input.gripper;
+          target.delta = delta;
+        }
+        recorder.command(getState, target);
+      });
+    }
+    function execute(q, gap, input) {
       if (q) checkPlane(K.fk(q, physics.read().width / 1000));
       if (gap !== undefined) validateGap(gap);
+      recordCommand(q, gap, input);
       physics.drive(q, gap);
       last = performance.now();
       lag = 0;
@@ -179,12 +209,15 @@
     function jogJoint(i, deg) {
       if (!Number.isInteger(i) || i < 1 || i > 7 || !Number.isFinite(deg))
         throw new RangeError('关节编号为 1 至 7，增量单位为度');
-      const q = physics.read().joints.map((x) => x / rad);
-      q[i - 1] += deg;
-      return setJoints(q);
+      const joints = Array(7).fill(0);
+      joints[i - 1] = deg;
+      return step({ joints });
     }
     function moveEE(delta, frame = 'world') {
-      return execute(K.solveIncrement(physics.read().joints, delta, frame));
+      return execute(K.solveIncrement(physics.read().joints, delta, frame), undefined, {
+        ee: delta,
+        frame,
+      });
     }
     function step(action) {
       if (
@@ -207,7 +240,7 @@
         if (!Number.isFinite(action.gripper)) throw new TypeError('夹爪增量应为有限数值');
         gap = getState().gripperMm + action.gripper;
       }
-      return execute(q, gap);
+      return execute(q, gap, action);
     }
     // Pointer drags and the gripper run in real time, accumulating short IK
     // references while the physical joints are still following the last one.
@@ -215,10 +248,13 @@
       moveEE(delta, frame) {
         const q = K.solveIncrement(physics.seed(), delta, frame);
         checkPlane(K.fk(q, physics.read().width / 1000));
+        recordCommand(q, undefined, { ee: delta, frame });
         physics.track(q);
       },
       setGripper(gap) {
-        physics.jaw(validateGap(gap));
+        validateGap(gap);
+        recordCommand(null, gap);
+        physics.jaw(gap);
       },
       stop() {
         physics.stop();
@@ -231,6 +267,7 @@
       return refresh(true);
     }
     function reset() {
+      notifyRecorder((recorder) => recorder.interrupt('reset'));
       onInterrupt();
       physics.reset();
       return restart();
@@ -242,6 +279,7 @@
       const next = tasks.find((task) => task.id === id);
       if (!next) throw new RangeError('未知场景');
       if (next === config) return reset();
+      notifyRecorder((recorder) => recorder.interrupt('scene-change'));
       onInterrupt();
       view.changeScene(next);
       let fresh;
