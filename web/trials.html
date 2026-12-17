@@ -55,15 +55,15 @@
         <b>B　RGB + 真值深度</b>悬停读毫米值，单击固定像素，可切换深度图
       </a>
     </div>
-    <p class="note">每轮新开仿真，保持同一屏和窗口大小。点击「准备录制」并选择当前仿真标签页，看到红色方块后再把指令发给新的 Skydive 任务。4 分钟从发送起计，录制时长包含准备时间。</p>
-    <p class="note">结束后先停止 Skydive，保留松手后至少 2 秒的画面。点击红色方块结束录制，下载同名录像和 JSON 日志，再回这里记录。无法共享标签页时可手动截图。</p>
+    <p class="note">每轮新开仿真，保持同一屏和窗口大小。点击「准备录制」并选择当前仿真标签页。看到黄色「等待操控」后，把指令发给新的 Skydive 任务。第一条机械臂或夹爪指令会启动录像和 4 分钟计时，查看深度不占用操控时间。</p>
+    <p class="note">完成或计时到 04:00 时停止 Skydive，保留松手后至少 2 秒的画面。点击红色方块结束录像，下载录像和 JSON 日志。全程无操控时点击「等待操控」，可单独下载日志。</p>
   </section>
   <section>
     <div class="row"><h2>观察记录</h2><div><button id="add">＋ 加一轮</button> <button id="save">导出 CSV</button></div></div>
     <p class="note">「带起」指积木随夹爪离开桌面。「放稳」指松爪并抬起后，积木底面完整落在垫子上，保持 2 秒。用备注区分抓空、抬起后滑落和落点偏移。</p>
     <div class="sheet">
       <table>
-        <thead><tr><th>组别</th><th>首次闭爪带起</th><th>曾经带起</th><th>闭爪次数</th><th>结果</th><th>耗时 (秒)</th><th>深度取样</th><th>备注 / 截图名</th></tr></thead>
+        <thead><tr><th>组别</th><th>首次闭爪带起</th><th>曾经带起</th><th>闭爪次数</th><th>结果</th><th>操控耗时 (秒)</th><th>深度取样</th><th>备注 / 截图名</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -71,7 +71,7 @@
     <footer id="status" role="status">手动填写，记录仅留在当前页面，关闭或刷新前请导出 CSV。</footer>
   </section>
 </main>
-<script src="src/skydive-prompt.js"></script>
+<script src="src/skydive-prompt.js?v=2"></script>
 <script>
   const byId = id => document.getElementById(id);
   const headings = [...document.querySelectorAll('th')].map(th => th.textContent);

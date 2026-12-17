@@ -30,6 +30,15 @@
   background: #fff4f5;
 }
 #recordTrial[data-mode="live"] i { border-radius: 2px; }
+#recordTrial[data-mode="armed"] {
+  color: #885009;
+  border-color: #edc487;
+  background: #fff8e8;
+}
+#recordTrial[data-mode="armed"] i {
+  background: transparent;
+  border: 2px solid #c5790d;
+}
 #recordTrial[data-mode="busy"] i { background: #8b9aad; }
 #bar #recordTrial { height: 35px; }
 .focus-mode #recordTrial { height: 29px; width: 96px; padding: 0 5px; margin-left: 5px; font-size: 12px; }

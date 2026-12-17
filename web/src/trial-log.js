@@ -1,4 +1,5 @@
-// All times are relative to the local recorder, not the external Skydive session.
+// Inputs use elapsed time since the tab was armed. Rebase once on export so
+// starting the first control never has to walk a long list of depth samples.
 // Consume only robot feedback that the normal simulator API already exposes.
 (() => {
   'use strict';
@@ -7,12 +8,12 @@
     Math.abs(after.gripperMm - before.gripperMm) >= 0.02 ||
     before.jointsDeg.some((v, i) => Math.abs(after.jointsDeg[i] - v) >= 0.005);
 
-  function trial(initial, settings, startedAt = new Date()) {
+  function trial(initial, settings, armedAt = new Date()) {
+    const armedMs = armedAt.getTime();
     const events = [];
     const report = {
-      version: 1,
-      startedAt: startedAt.toISOString(),
-      timeOrigin: 'recording-start',
+      version: 2,
+      armedAt: armedAt.toISOString(),
       sceneId: initial.sceneId,
       settings,
       initial,
@@ -20,7 +21,6 @@
       firstCommandMs: null,
       firstMotionMs: null,
       commandCount: 0,
-      events,
     };
     let baseline, lastFeedback = -Infinity, pendingCommand = false;
     let hoverStart = -Infinity;
@@ -43,10 +43,13 @@
       events.push({ ms, type, data });
     }
 
-    function command(ms, getState, action) {
+    function command(ms, getState, action, controlSettings) {
       const first = !baseline;
       if (first) {
         baseline = getState();
+        report.initial = baseline;
+        report.sceneId = baseline.sceneId ?? report.sceneId;
+        report.settings = controlSettings ?? report.settings;
         report.firstCommandMs = ms;
         event(ms, 'before-command', baseline);
       }
@@ -82,9 +85,25 @@
       }
     }
 
-    function finish(durationMs, reason, final) {
-      state(durationMs, final);
-      return { ...report, durationMs, reason, final };
+    function finish(ms, reason, final) {
+      state(ms, final);
+      const started = report.firstCommandMs !== null;
+      const waitMs = report.firstCommandMs ?? ms;
+      const offset = report.firstCommandMs ?? 0;
+      const relative = value => value === null ? null : value - offset;
+      return {
+        ...report,
+        timeOrigin: started ? 'first-command' : 'armed',
+        startedAt: started ? new Date(armedMs + waitMs).toISOString() : null,
+        waitMs,
+        durationMs: ms - waitMs,
+        firstCommandMs: relative(report.firstCommandMs),
+        firstDepthMs: relative(report.firstDepthMs),
+        firstMotionMs: relative(report.firstMotionMs),
+        events: events.map(e => ({ ...e, ms: relative(e.ms) })),
+        reason,
+        final,
+      };
     }
     return { event, command, state, finish };
   }

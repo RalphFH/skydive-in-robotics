@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 global.window = {};
 require('../web/src/skydive-prompt.js');
 const { single, blockTrial } = window.SkydivePrompt;
+assert.match(blockTrial, /首次操控机械臂或夹爪起，最多 4 分钟/);
 const block = {
   sceneId: 'block',
   instruction: '把红色积木放进红色方框内',

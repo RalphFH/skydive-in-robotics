@@ -2,8 +2,11 @@
 (() => {
   'use strict';
   let current, button, getState, settings, captureToken;
-  const elapsed = run => Math.round(performance.now() - run.start);
-  const shortTime = ms => ms === null ? '未检测到' : (ms / 1000).toFixed(3) + ' 秒';
+  const elapsed = run => Math.round(performance.now() - run.armed);
+  function shortTime(ms) {
+    if (ms === null) return '未检测到';
+    return (ms < 0 ? '操控前 ' : '') + (Math.abs(ms) / 1000).toFixed(3) + ' 秒';
+  }
   const release = stream => stream?.getTracks().forEach(track => track.stop());
   const live = () => current && !current.report;
   const leave = e => { e.preventDefault(); e.returnValue = true; };
@@ -18,8 +21,8 @@
   function ready() {
     label('准备录制', '准备录制 · 请选择当前仿真标签页，不录音');
   }
-  function tick() {
-    const n = Math.floor(elapsed(current) / 1000);
+  function tick(run) {
+    const n = Math.floor((elapsed(run) - run.startMs) / 1000);
     const two = v => String(v).padStart(2, '0');
     const time = two(Math.floor(n / 60)) + ':' + two(n % 60);
     label('结束 ' + time, '结束并保存 · 已录制 ' + time, 'live');
@@ -47,20 +50,24 @@
     report.video = {
       mimeType: video.type, bytes: video.size, tabVerified: run.tabVerified, error: run.error || null,
     };
+    const idle = report.firstCommandMs === null;
     const stem = report.sceneId + '_depth_' + report.settings.depth + '_' +
-      report.startedAt.replace(/[-:]/g, '').replace('.', '_');
+      (report.startedAt || report.armedAt).replace(/[-:]/g, '').replace('.', '_');
     const notes = {
       'sharing-ended': '浏览器已停止共享。',
       'scene-change': '已切换场景或布局。',
       reset: '场景已重置。',
       error: '录制中断，录像可能不完整。',
     };
-    const box = dialog('本轮录制已结束', (notes[report.reason] || '') +
-      '共 ' + (report.durationMs / 1000).toFixed(1) + ' 秒，收到 ' + report.commandCount +
-      ' 条控制指令。' + (video.size ? '请分别下载录像和日志。' : '未收到视频数据，可下载动作日志。'));
+    const summary = idle
+      ? '未收到机械臂或夹爪指令，未生成录像。可下载等待期间的日志。'
+      : '操控 ' + (report.durationMs / 1000).toFixed(1) + ' 秒，收到 ' + report.commandCount +
+        ' 条控制指令。' + (video.size ? '请分别下载录像和日志。' : '未收到视频数据，可下载动作日志。');
+    const box = dialog(idle ? '已结束等待' : '本轮录制已结束', (notes[report.reason] || '') + summary);
     const files = box.querySelector('.trial-files');
     const list = document.createElement('dl');
     for (const [name, ms] of [
+      ['等待操控', report.waitMs],
       ['首次深度取样', report.firstDepthMs],
       ['首条控制指令', report.firstCommandMs],
       ['首次运动反馈', report.firstMotionMs],
@@ -84,7 +91,8 @@
     if (video.size) download(video, video.type.includes('mp4') ? 'mp4' : 'webm', '下载录像');
     download(new Blob([JSON.stringify(report)], { type: 'application/json' }), 'json', '下载日志');
     const hint = document.createElement('small');
-    hint.textContent = '时间从开始录制算起。请先下载，关闭后将清除本轮文件。';
+    hint.textContent = (idle ? '时间从授权算起。' : '操控从首条控制指令算起。') +
+      '请先下载，关闭后将清除本轮文件。';
     files.after(hint);
     box.oncancel = e => {
       if (!files.querySelector('a:not(.requested)')) return;
@@ -118,6 +126,13 @@
     try { navigator.mediaDevices.setCaptureHandleConfig({}); } catch {}
   }
 
+  function complete(run) {
+    if (current !== run) return;
+    current = null;
+    ready();
+    results(run);
+  }
+
   function finish(run, reason) {
     if (run !== current || run.report) return;
     run.report = run.log.finish(elapsed(run), reason, getState());
@@ -126,9 +141,33 @@
     if (run.recorder.state !== 'inactive') run.recorder.stop();
     release(run.stream);
     clearHandle();
+    // An armed recorder never emits a stop event if start() was not called.
+    if (!run.started) complete(run);
   }
 
-  async function start() {
+  // The simulator calls this after validating the action and before applying
+  // it. Never wait for permission or another animation frame on this path.
+  function command(read, action) {
+    if (!live()) return;
+    const run = current;
+    const ms = elapsed(run);
+    if (run.started) return run.log.command(ms, read, action);
+    if (run.track.readyState === 'ended') return finish(run, 'sharing-ended');
+    run.log.command(ms, read, action, settings());
+    run.startMs = ms;
+    try {
+      run.recorder.start(1000);
+      run.started = true;
+    } catch (e) {
+      run.error = e.name || 'MediaRecorderError';
+      finish(run, 'error');
+      return;
+    }
+    run.timer = setInterval(() => tick(run), 500);
+    tick(run);
+  }
+
+  async function arm() {
     if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
       dialog('当前页面无法录制', '请用支持共享标签页的桌面浏览器，在本机 localhost、127.0.0.1 或 HTTPS 打开仿真。');
       return;
@@ -150,7 +189,7 @@
           (verify ? !sameTab() : surface !== 'browser')) {
         throw new Error('请选择当前仿真标签页。窗口、整个屏幕或不支持共享标签页的浏览器无法用于本实验。');
       }
-      if (!verify && !window.confirm('浏览器无法核对标签页。请确认刚才选择了当前仿真标签页，再开始录制。')) {
+      if (!verify && !window.confirm('浏览器无法核对标签页。请确认已选择当前仿真标签页，确认后等待首次操控。')) {
         release(stream);
         clearHandle();
         ready();
@@ -160,7 +199,8 @@
         .find(type => MediaRecorder.isTypeSupported(type));
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       const run = {
-        recorder, stream, chunks: [], tabVerified: !!verify, log: createTrialLog(getState(), settings()),
+        recorder, stream, track, chunks: [], tabVerified: !!verify, started: false,
+        armed: performance.now(), log: createTrialLog(getState(), settings()),
       };
       track.onended = () => finish(run, 'sharing-ended');
       if (verify) track.addEventListener('capturehandlechange', () => {
@@ -174,16 +214,11 @@
       recorder.onstop = () => {
         if (current !== run) return;
         finish(run, 'sharing-ended');
-        current = null;
-        ready();
-        results(run);
+        complete(run);
       };
-      run.start = performance.now();
-      recorder.start(1000);
       current = run;
       window.addEventListener('beforeunload', leave);
-      run.timer = setInterval(tick, 500);
-      tick();
+      label('等待操控', '等待操控 · 首条机械臂或夹爪指令开始录像，点击可结束等待并保存日志', 'armed');
     } catch (e) {
       release(stream);
       clearHandle();
@@ -205,7 +240,7 @@
     button.onclick = () => {
       button.blur();
       if (live()) finish(current, 'manual');
-      else if (!current) start();
+      else if (!current) arm();
     };
     return button;
   }
@@ -213,7 +248,7 @@
   window.SkydiveRecorder = {
     bind,
     get active() { return !!live(); },
-    command(read, action) { if (live()) current.log.command(elapsed(current), read, action); },
+    command,
     state(value) { if (live()) current.log.state(elapsed(current), value); },
     event(type, data) { if (live()) current.log.event(elapsed(current), type, data); },
     interrupt(reason) { if (live()) finish(current, reason); },
