@@ -609,7 +609,7 @@
         dirty = true;
       },
       capture(which = 'main') {
-        if (!['main', 'wrist'].includes(which)) throw new RangeError('相机应为 main 或 wrist');
+        if (!['main', 'wrist'].includes(which)) throw new RangeError('Use main or wrist for the camera.');
         draw(true);
         return ((which === 'main') !== swapped ? canvas : secondary).toDataURL('image/png');
       },

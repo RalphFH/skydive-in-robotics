@@ -121,7 +121,7 @@
         <div class="depth-info">
           <div><span class="depth-camera"></span> <strong></strong></div>
           <div class="depth-offset"></div>
-          <button type="button" aria-pressed="false">深度图</button>
+          <button type="button" aria-pressed="false">Depth map</button>
           <div class="depth-scale" hidden></div>
         </div>`;
       surface.after(root);
@@ -166,7 +166,7 @@
         const deltaMm = mode === 'xyz' && p
           ? p.sub(tcp).toArray().map((v) => Math.round(v * 1000)) : null;
         offset.textContent = deltaMm
-          ? '相对夹爪 · 基座系  ' + deltaMm.map((mm, i) =>
+          ? 'From gripper · Base  ' + deltaMm.map((mm, i) =>
               'XYZ'[i] + (mm > 0 ? '+' : '') + mm).join('  ') + ' mm'
           : '';
         // Camera redraws and restoring the pin also refresh the readout.
@@ -236,7 +236,7 @@
         map.hidden = !map.hidden;
         $('.depth-scale').hidden = map.hidden;
         button.setAttribute('aria-pressed', !map.hidden);
-        button.textContent = map.hidden ? '深度图' : '返回 RGB';
+        button.textContent = map.hidden ? 'Depth map' : 'Back to RGB';
         if (!map.hidden) paint();
       }
       button.onclick = () => {
@@ -257,10 +257,10 @@
           const [near, far] = ranges[name];
           if (cam !== lastCamera) {
             lastCamera = cam;
-            dense.setAttribute('aria-label', (name === 'main' ? '主相机' : '腕相机') + '光轴深度图');
-            legend.querySelector('b').textContent = '近 ' + near;
+            dense.setAttribute('aria-label', (name === 'main' ? 'External' : 'Wrist') + ' camera depth map');
+            legend.querySelector('b').textContent = 'Near ' + near;
             legend.querySelector('span').textContent = (near + far) / 2;
-            legend.querySelector('em').textContent = far + ' 远';
+            legend.querySelector('em').textContent = far + ' Far';
           }
           const { width: w, height: h } = surface;
           if (dense.width !== w || dense.height !== h) {
@@ -277,7 +277,7 @@
           if (root.hidden) return;
           camera = cam;
           orbitDistance = Math.round(distance * 1000);
-          $('.depth-camera').textContent = (cam === orbit ? '主相机' : '腕相机') + ' · 光轴深度';
+          $('.depth-camera').textContent = (cam === orbit ? 'External' : 'Wrist') + ' · Depth';
           probe();
           if (!map.hidden) paint();
         },

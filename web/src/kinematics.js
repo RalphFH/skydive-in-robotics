@@ -247,7 +247,7 @@
     const d = vector(deltaMmDeg, 6, 'Delta').map((x, i) => (i < 3 ? x / 1000 : x * rad));
     const distance = Math.hypot(...d.slice(0, 3)),
       angle = Math.hypot(...d.slice(3));
-    if (distance > 2 || angle > 2 * Math.PI) throw new RangeError('单次指令过大');
+    if (distance > 2 || angle > 2 * Math.PI) throw new RangeError('This motion exceeds the single-step limit.');
     const origin = fk(angles, 0.08, tcpInHand).tcp;
     // Use the original tool axes throughout a combined translation/rotation.
     // These numerical continuity bounds are not hardware speed limits.
@@ -259,9 +259,9 @@
         frame,
       );
       const result = ik(angles, target, tcpInHand);
-      if (!result.ok) throw new RangeError('逆运动学未收敛，请减小增量或调整姿态');
+      if (!result.ok) throw new RangeError('Inverse kinematics did not converge. Reduce the step or adjust the pose.');
       if (result.q.some((q, j) => Math.abs(q - angles[j]) > 5 * rad))
-        throw new RangeError('关节变化过大，请减小增量或调整姿态');
+        throw new RangeError('The joint move is too large. Reduce the step or adjust the pose.');
       angles = result.q;
     }
     return angles;

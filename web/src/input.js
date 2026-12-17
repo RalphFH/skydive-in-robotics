@@ -133,7 +133,7 @@
           .replace('Digit', '')
           .replace('BracketLeft', '[')
           .replace('BracketRight', ']') +
-        ' · 支持长按';
+        ' · Hold to repeat';
       keys.set(shortcut, op);
       operations.push(op);
       wire(el, op);

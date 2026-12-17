@@ -376,7 +376,7 @@
     const frames = { main, leftWrist: cameras.left.canvas, rightWrist: cameras.right.canvas };
     function capture(camera) {
       if (!Object.hasOwn(frames, camera))
-        throw new RangeError('请选择 main、leftWrist 或 rightWrist');
+        throw new RangeError('Choose "main", "leftWrist" or "rightWrist".');
       draw();
       return frames[camera].toDataURL('image/png');
     }

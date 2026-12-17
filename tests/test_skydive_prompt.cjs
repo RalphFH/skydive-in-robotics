@@ -4,52 +4,58 @@ const assert = require('node:assert/strict');
 global.window = {};
 require('../web/src/skydive-prompt.js');
 const { single, blockTrial, blockAC } = window.SkydivePrompt;
-assert.match(blockTrial, /首次操控机械臂或夹爪起，最多 4 分钟/);
-assert.match(blockTrial, /悬停或单击/);
+assert.match(blockTrial, /4 minutes from the first arm or gripper command/);
+assert.match(blockTrial, /hover over or click/);
 const block = {
   sceneId: 'block',
-  instruction: '把红色积木放进红色方框内',
+  instruction: 'Place the red block inside the red square',
   controls: { ee: true, joint: false },
   tcp: { positionMm: [123.456, 7, 8] },
 };
 const mode = { axisMode: false, frame: 'world', depth: 'off', trial: false };
 const rgb = single(block, mode);
 assert.ok(rgb.includes(block.instruction));
-assert.doesNotMatch(rgb, /深度|ΔXYZ|123\.456/);
-assert.match(rgb, /基座系/);
+assert.doesNotMatch(rgb, /depth|ΔXYZ|123\.456/i);
+assert.match(rgb, /Base frame/);
+assert.match(rgb, /Move and Rotate/);
 const depth = single(block, { ...mode, depth: 'z' });
-assert.match(depth, /光轴深度/);
+assert.match(depth, /along the camera axis/);
 assert.doesNotMatch(depth, /ΔXYZ/);
 const drag = single(block, { ...mode, axisMode: true, frame: 'tool', depth: 'xyz' });
 assert.match(drag, /ΔXYZ/);
-assert.match(drag, /工具系/);
-assert.match(drag, /拖动箭头/);
-assert.doesNotMatch(drag, /加减按钮/);
-assert.match(single({ ...block, controls: { joint: true, ee: false } }, mode), /关节角/);
+assert.match(drag, /Tool frame/);
+assert.match(drag, /Drag the arrows/);
+assert.match(drag, /Fine/);
+assert.doesNotMatch(drag, /Move and Rotate/);
+assert.match(single({ ...block, controls: { joint: true, ee: false } }, mode), /J1–J7 joint buttons/);
 for (const depth of ['off', 'z']) {
   const trial = { ...mode, trial: true, depth };
   assert.equal(single(block, trial), blockTrial);
-  const ring = single({ ...block, sceneId: 'ring', instruction: '将圆环套上立柱' }, trial);
-  assert.match(ring, /圆环/);
-  assert.doesNotMatch(ring, /积木/);
+  const ring = single({ ...block, sceneId: 'ring', instruction: 'Place the ring over the post' }, trial);
+  assert.match(ring, /ring over the post/);
+  assert.doesNotMatch(ring, /block/);
 }
 const ac = { ...mode, trial: true, compare: 'ac' };
 assert.equal(single(block, ac), blockAC);
 assert.equal(single(block, { ...ac, depth: 'dense' }), blockAC);
 assert.equal(single(block, { ...ac, depth: 'dense', compare: null }), blockAC);
-assert.match(blockAC, /外部相机固定，腕相机随夹爪移动/);
-assert.doesNotMatch(blockTrial, /外部相机固定/);
-assert.match(blockAC, /若有伪彩深度图/);
-assert.match(blockAC, /首次操控机械臂或夹爪起，最多 4 分钟/);
+assert.match(blockAC, /external camera is fixed\. The wrist camera moves with the gripper/);
+assert.doesNotMatch(blockTrial, /external camera is fixed/);
+assert.match(blockAC, /If depth maps are visible/);
+assert.match(blockAC, /4 minutes from the first arm or gripper command/);
 const dense = single(block, { ...mode, depth: 'dense' });
-assert.match(dense, /伪彩深度图/);
+assert.match(dense, /depth maps/);
 assert.ok(dense.includes(block.instruction));
-assert.doesNotMatch(dense, /4 分钟|外部相机固定/);
+assert.doesNotMatch(dense, /4 minutes|external camera is fixed/);
 for (const prompt of [blockAC, dense]) {
-  assert.match(prompt, /近黄远深蓝/);
-  assert.match(prompt, /各图的毫米色条/);
-  assert.match(prompt, /光轴深度不能直接当作竖直距离/);
-  assert.doesNotMatch(prompt, /悬停|点击|单击|取样|切换深度图|ΔXYZ|123\.456/);
+  assert.match(prompt, /Yellow is near and dark blue is far/);
+  assert.match(prompt, /each map’s millimeter scale/);
+  assert.match(prompt, /along the camera axis\. Do not use it directly as the vertical step size/);
+  assert.doesNotMatch(prompt, /hover|click|sample|toggle the depth map|ΔXYZ|123\.456/i);
+}
+for (const prompt of [blockAC, blockTrial, rgb, depth, drag, dense]) {
+  assert.doesNotMatch(prompt, /\p{Script=Han}/u);
+  assert.match(prompt, /Do not reset, switch apps, inspect the source code, or call APIs/);
 }
 assert.equal(single(block, { ...ac, depth: 'z' }), blockTrial);
 assert.match(single(block, { ...ac, depth: 'xyz' }), /ΔXYZ/);

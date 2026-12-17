@@ -5,7 +5,7 @@
   padding: 0 5px;
   margin-right: 3px;
   height: 31px;
-  font: 600 13px -apple-system, BlinkMacSystemFont, sans-serif;
+  font: 550 13px var(--ui-font);
   color: #2152ba;
   background: #edf4ff;
 }
@@ -95,7 +95,6 @@ body:not(.focus-mode) .viewport .depth-info {
   --pad: clamp(16px, 1.5vw, 24px);
   --ink: #1d1d1f;
   --accent: #0071e3;
-  --numeric: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
   --strip: clamp(36px, 5.2dvh, 52px);
   font-variant-numeric: tabular-nums;
   background: #f5f5f7;
@@ -152,8 +151,8 @@ body:not(.focus-mode) .viewport .depth-info {
   white-space: nowrap;
 }
 .dense-legend::before {
-  content: '光轴深度 · mm';
-  font: 550 14px -apple-system, sans-serif;
+  content: 'Depth (mm)';
+  font: 550 14px var(--ui-font);
   color: #1d1d1f;
   margin-right: 6px;
 }
@@ -170,11 +169,11 @@ body:not(.focus-mode) .viewport .depth-info {
 }
 .dense:not(.focus-mode) .swap-cam { top: calc(var(--strip) + 6px); right: 7px; }
 @container (max-width: 740px) {
-  .dense-legend::before { content: 'Z · mm'; margin-right: 0; }
+  .dense-legend::before { content: 'Depth (mm)'; margin-right: 0; font-size: 12px; }
   .dense-legend span { display: none; }
   .dense .dense-legend { gap: 5px; padding-inline: 5px; font-size: 11px; }
 }
-@container (max-width: 420px) {
+@container (max-width: 500px) {
   .dense-legend::before { content: 'mm'; font-size: 11px; }
   .dense .dense-legend { gap: 3px; padding-inline: 2px; font-size: 10px; }
   .dense .cam-tag::after, .dense .cam-tag svg { display: none; }

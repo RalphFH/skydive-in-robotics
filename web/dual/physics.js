@@ -12,7 +12,7 @@
   const offset = (side) => {
     if (side === 'left') return 0;
     if (side === 'right') return 9;
-    throw new RangeError('未知机械臂');
+    throw new RangeError('Unknown arm.');
   };
   const fmt = (a) => Array.from(a, (x) => Number(x.toPrecision(10))).join(' ');
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -211,7 +211,7 @@
       const left = clamp(q[j + 7], 0, 0.04),
         right = clamp(q[j + 8], 0, 0.04);
       if (!joints.every(Number.isFinite) || !Number.isFinite(left + right))
-        throw new Error('动力学状态异常，请重置场景');
+        throw new Error('Invalid physics state. Reset the scene to continue.');
       return { joints, left, right, width: clamp((left + right) * 1000, 0, 80) };
     }
     function reset() {
@@ -259,7 +259,7 @@
         const j = offset(side);
         const { q, gap } = goals[side];
         if (gap !== undefined) {
-          if (!Number.isFinite(gap) || gap < 0 || gap > 80) throw new RangeError('夹爪开度超限');
+          if (!Number.isFinite(gap) || gap < 0 || gap > 80) throw new RangeError('Gripper opening is out of range.');
           jawTime = Math.max(jawTime, 0.22 + Math.abs(gap - read(side).width) / 240);
           jaws.push({ j, target: gap / 2000 });
         }
@@ -270,7 +270,7 @@
             ([lo, hi], i) => !Number.isFinite(q[i]) || q[i] < lo - 1e-8 || q[i] > hi + 1e-8,
           )
         )
-          throw new RangeError('关节目标超限');
+          throw new RangeError('Target exceeds the joint limits.');
         const start = Array.from(data.ctrl.subarray(j, j + 7));
         const delta = start.map((v, i) => q[i] - v);
         distance = Math.max(distance, ...delta.map(Math.abs));

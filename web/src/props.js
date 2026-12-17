@@ -683,7 +683,7 @@
         rings();
         break;
       default:
-        throw new RangeError('未知场景 ' + config.id);
+        throw new RangeError('Unknown scene ' + config.id);
     }
     return { item, decor };
   };

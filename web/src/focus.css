@@ -52,7 +52,7 @@
   margin-top: 2px;
 }
 #focusTip kbd {
-  font: 12px var(--numeric);
+  font: 12px var(--mono-font);
   padding: 0 4px;
   background: #f6f8fc;
   border: 1px solid #c5d1e4;

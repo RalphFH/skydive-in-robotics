@@ -30,7 +30,7 @@ const motion = (id) => '[data-motion="' + id + '"]';
     });
     await p.goto(pathToFileURL(path.resolve(target)).href);
     await p.waitForFunction(
-      () => window.skydive || document.querySelector('#busy').textContent.includes('无法'),
+      () => window.skydive || document.querySelector('#busy').textContent.includes('Unable to run'),
       null,
       { timeout: 22000 },
     );
@@ -103,7 +103,7 @@ const motion = (id) => '[data-motion="' + id + '"]';
     }
     await assert.rejects(
       step({ left: { ee: [0, 0, 10, 0, 0, 0] }, right: { gripper: 90 } }),
-      /开度/,
+      /Gripper opening/,
     );
     const rejected = await state();
     assert.equal(rejected.revision, turned.revision);

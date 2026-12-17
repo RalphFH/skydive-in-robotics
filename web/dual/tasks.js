@@ -63,9 +63,9 @@
   }
 
   function create(scene, id, seed = 0) {
-    if (!['lift_pot', 'stack_blocks_two'].includes(id)) throw new RangeError('未知双臂任务');
+    if (!['lift_pot', 'stack_blocks_two'].includes(id)) throw new RangeError('Unknown dual-arm task.');
     if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)
-      throw new RangeError('布局编号须为无符号 32 位整数');
+      throw new RangeError('Layout ID must be an unsigned 32-bit integer.');
     const random = seed ? sample(seed) : null;
     const root = new T.Group(),
       props = [];

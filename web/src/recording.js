@@ -4,8 +4,8 @@
   let current, button, getState, settings, captureToken;
   const elapsed = run => Math.round(performance.now() - run.armed);
   function shortTime(ms) {
-    if (ms === null) return '未检测到';
-    return (ms < 0 ? '操控前 ' : '') + (Math.abs(ms) / 1000).toFixed(3) + ' 秒';
+    if (ms === null) return 'Not detected';
+    return (Math.abs(ms) / 1000).toFixed(3) + (ms < 0 ? ' s before start' : ' s');
   }
   const release = stream => stream?.getTracks().forEach(track => track.stop());
   const live = () => current && !current.report;
@@ -19,20 +19,20 @@
     button.disabled = mode === 'busy';
   }
   function ready() {
-    label('准备录制', '准备录制 · 请选择当前仿真标签页，不录音');
+    label('Record', 'Record this simulator tab without audio');
   }
   function tick(run) {
     const n = Math.floor((elapsed(run) - run.startMs) / 1000);
     const two = v => String(v).padStart(2, '0');
     const time = two(Math.floor(n / 60)) + ':' + two(n % 60);
-    label('结束 ' + time, '结束并保存 · 已录制 ' + time, 'live');
+    label('Stop ' + time, 'Stop recording and save · ' + time, 'live');
   }
 
   function dialog(title, message) {
     const box = document.createElement('dialog');
     box.className = 'trial-result';
     box.setAttribute('aria-label', title);
-    box.innerHTML = '<h2></h2><p></p><div class="trial-files"></div><button type="button">关闭</button>';
+    box.innerHTML = '<h2></h2><p></p><div class="trial-files"></div><button type="button">Close</button>';
     box.querySelector('h2').textContent = title;
     box.querySelector('p').textContent = message;
     box.querySelector('button').onclick = () => box.close();
@@ -54,24 +54,25 @@
     const stem = report.sceneId + '_depth_' + report.settings.depth + '_' +
       (report.startedAt || report.armedAt).replace(/[-:]/g, '').replace('.', '_');
     const notes = {
-      'sharing-ended': '浏览器已停止共享。',
-      'scene-change': '已切换场景或布局。',
-      reset: '场景已重置。',
-      error: '录制中断，录像可能不完整。',
+      'sharing-ended': 'Tab sharing ended. ',
+      'scene-change': 'The scene or layout changed. ',
+      reset: 'The scene was reset. ',
+      error: 'Recording was interrupted. The video may be incomplete. ',
     };
     const summary = idle
-      ? '未收到机械臂或夹爪指令，未生成录像。可下载等待期间的日志。'
-      : '操控 ' + (report.durationMs / 1000).toFixed(1) + ' 秒，收到 ' + report.commandCount +
-        ' 条控制指令。' + (video.size ? '请分别下载录像和日志。' : '未收到视频数据，可下载动作日志。');
-    const box = dialog(idle ? '已结束等待' : '本轮录制已结束', (notes[report.reason] || '') + summary);
+      ? 'No arm or gripper commands were received. Only the log is available.'
+      : report.commandCount + (report.commandCount === 1 ? ' command' : ' commands') +
+        ' in ' + (report.durationMs / 1000).toFixed(1) + ' s. ' +
+        (video.size ? 'Download the video and log separately.' : 'No video data was received. You can still download the log.');
+    const box = dialog(idle ? 'No video recorded' : 'Recording ended', (notes[report.reason] || '') + summary);
     const files = box.querySelector('.trial-files');
     const list = document.createElement('dl');
     for (const [name, ms] of [
-      ['等待操控', report.waitMs],
+      ['Time waiting', report.waitMs],
       ...(['z', 'xyz'].includes(report.settings.depth) || report.firstDepthMs !== null
-        ? [['首次深度取样', report.firstDepthMs]] : []),
-      ['首条控制指令', report.firstCommandMs],
-      ['首次运动反馈', report.firstMotionMs],
+        ? [['First depth sample', report.firstDepthMs]] : []),
+      ['First command', report.firstCommandMs],
+      ['First motion', report.firstMotionMs],
     ]) {
       const term = document.createElement('dt'), value = document.createElement('dd');
       term.textContent = name;
@@ -89,16 +90,16 @@
       a.onclick = () => a.classList.add('requested');
       files.append(a);
     }
-    if (video.size) download(video, video.type.includes('mp4') ? 'mp4' : 'webm', '下载录像');
-    download(new Blob([JSON.stringify(report)], { type: 'application/json' }), 'json', '下载日志');
+    if (video.size) download(video, video.type.includes('mp4') ? 'mp4' : 'webm', 'Download video');
+    download(new Blob([JSON.stringify(report)], { type: 'application/json' }), 'json', 'Download log');
     const hint = document.createElement('small');
-    hint.textContent = (idle ? '时间从授权算起。' : '操控从首条控制指令算起。') +
-      '请先下载，关闭后将清除本轮文件。';
+    hint.textContent = (idle ? 'Timing starts when you share the tab. ' : 'Timing starts with the first command. ') +
+      'Download your files before closing this window.';
     files.after(hint);
     box.oncancel = e => {
       if (!files.querySelector('a:not(.requested)')) return;
       e.preventDefault();
-      hint.textContent = '还有文件未下载。要放弃本轮文件，请点击「关闭」。';
+      hint.textContent = 'Some files are still unsaved. Select Close to discard them.';
     };
     files.querySelector('a').focus();
     box.addEventListener('close', () => {
@@ -138,7 +139,7 @@
     if (run !== current || run.report) return;
     run.report = run.log.finish(elapsed(run), reason, getState());
     clearInterval(run.timer);
-    label('保存中', '正在整理录像', 'busy');
+    label('Saving…', 'Preparing downloads', 'busy');
     if (run.recorder.state !== 'inactive') run.recorder.stop();
     release(run.stream);
     clearHandle();
@@ -170,10 +171,10 @@
 
   async function arm() {
     if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
-      dialog('当前页面无法录制', '请用支持共享标签页的桌面浏览器，在本机 localhost、127.0.0.1 或 HTTPS 打开仿真。');
+      dialog('Recording unavailable', 'Open the simulator on localhost, 127.0.0.1, or HTTPS in a desktop browser that supports tab sharing.');
       return;
     }
-    label('选择中', '请选择当前仿真标签页', 'busy');
+    label('Select tab', 'Choose the current simulator tab', 'busy');
     let stream;
     try {
       identifyTab();
@@ -188,9 +189,9 @@
       const surface = track?.getSettings().displaySurface;
       if (!track || track.readyState === 'ended' || (surface && surface !== 'browser') ||
           (verify ? !sameTab() : surface !== 'browser')) {
-        throw new Error('请选择当前仿真标签页。窗口、整个屏幕或不支持共享标签页的浏览器无法用于本实验。');
+        throw new Error('Share only the current simulator tab. This trial requires a browser that supports tab sharing.');
       }
-      if (!verify && !window.confirm('浏览器无法核对标签页。请确认已选择当前仿真标签页，确认后等待首次操控。')) {
+      if (!verify && !window.confirm('The browser cannot verify the shared tab. Did you select this simulator tab? Recording will start with the first command.')) {
         release(stream);
         clearHandle();
         ready();
@@ -219,13 +220,13 @@
       };
       current = run;
       window.addEventListener('beforeunload', leave);
-      label('等待操控', '等待操控 · 首条机械臂或夹爪指令开始录像，点击可结束等待并保存日志', 'armed');
+      label('Waiting', 'Waiting for the first arm or gripper command. Click to stop waiting and save the log.', 'armed');
     } catch (e) {
       release(stream);
       clearHandle();
       ready();
       const denied = e.name === 'NotAllowedError' || e.name === 'AbortError';
-      dialog('未开始录制', denied ? '已取消或未授权共享。可以重新点击「准备录制」选择当前仿真标签页。' : e.message);
+      dialog('Recording did not start', denied ? 'Sharing was canceled or denied. Select Record and choose this simulator tab to try again.' : e.message);
     }
   }
 

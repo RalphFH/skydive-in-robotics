@@ -24,16 +24,17 @@ SOFTWARE.
 
 Third-party notices are in ../licenses/.
 -->
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <title>Skydive · RoboTwin 双臂仿真</title>
+    <title>Skydive · RoboTwin dual-arm simulator</title>
     <link rel="icon" href="../assets/star.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=2" />
-    <link rel="stylesheet" href="../src/skydive-prompt.css" />
-    <link rel="stylesheet" href="../src/recording.css?v=2" />
+    <link rel="stylesheet" href="../src/typography.css" />
+    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="../src/skydive-prompt.css?v=2" />
+    <link rel="stylesheet" href="../src/recording.css?v=3" />
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -71,80 +72,80 @@ Third-party notices are in ../licenses/.
       </defs>
     </svg>
     <main>
-      <section class="feeds" aria-label="双臂相机">
+      <section class="feeds" aria-label="Dual-arm cameras">
         <div class="feed primary">
-          <canvas id="mainView" aria-label="主视角，拖动旋转、滚轮缩放、双击复位"></canvas>
+          <canvas id="mainView" aria-label="Main camera. Drag to orbit, scroll to zoom, double-click to reset."></canvas>
           <span class="badge"
-            ><svg><use href="#video" /></svg>主视角</span
+            ><svg><use href="#video" /></svg>Main camera</span
           >
         </div>
         <div class="feed left">
-          <canvas id="leftWrist" aria-label="左腕相机"></canvas>
-          <span class="badge"><b>L</b>左腕相机</span>
+          <canvas id="leftWrist" aria-label="Left wrist camera"></canvas>
+          <span class="badge"><b>L</b>Wrist camera</span>
         </div>
         <div class="feed right">
-          <canvas id="rightWrist" aria-label="右腕相机"></canvas>
-          <span class="badge"><b>R</b>右腕相机</span>
+          <canvas id="rightWrist" aria-label="Right wrist camera"></canvas>
+          <span class="badge"><b>R</b>Wrist camera</span>
         </div>
       </section>
       <div id="bar">
         <div class="scene-tools">
           <div class="task">
             <svg><use href="#cube" /></svg>
-            <select id="task" aria-label="选择 RoboTwin 任务">
-              <option value="lift_pot">双臂抬锅</option>
-              <option value="stack_blocks_two">积木堆叠</option>
+            <select id="task" aria-label="RoboTwin task">
+              <option value="lift_pot">Lift the pot</option>
+              <option value="stack_blocks_two">Stack blocks</option>
             </select>
             <svg><use href="#arrow" /></svg>
           </div>
-          <button id="shuffleTask" class="square" title="随机布局" aria-label="随机布局">
+          <button id="shuffleTask" class="square" title="Shuffle layout" aria-label="Shuffle layout">
             <svg><use href="#shuffle" /></svg>
           </button>
           <button
             id="reset"
             class="square"
-            title="重置当前布局，双击主视角仅复位镜头"
-            aria-label="重置当前布局"
+            title="Reset this layout. Double-click the main view to reset just the camera."
+            aria-label="Reset layout"
           >
             <svg><use href="#reset-icon" /></svg>
           </button>
           <button
             type="button"
             id="copySkydive"
-            title="复制当前双臂任务的 Skydive 指令"
-            aria-label="复制 Skydive 指令"
+            title="Copy the Skydive prompt for this task"
+            aria-label="Copy prompt"
           >
-            <svg aria-hidden="true"><use href="#copy-icon" /></svg><span>复制 Skydive 指令</span>
+            <svg aria-hidden="true"><use href="#copy-icon" /></svg><span>Copy prompt</span>
           </button>
         </div>
-        <div class="coordinates" role="group" aria-label="增量坐标系">
-          <button id="world" aria-pressed="true" title="世界系，两臂共用同一组固定方向">
-            世界系
+        <div class="coordinates" role="group" aria-label="Reference frame">
+          <button id="world" aria-pressed="true" title="Both arms use the same fixed axes">
+            Base
           </button>
-          <button id="tool" aria-pressed="false" title="工具系，各自沿当前夹爪轴运动">
-            工具系
+          <button id="tool" aria-pressed="false" title="Each arm uses its own gripper axes">
+            Tool
           </button>
         </div>
-        <div class="step" id="translation" role="group" aria-label="平移步长">
-          <span>平移</span>
+        <div class="step" id="translation" role="group" aria-label="Move step">
+          <span>Move</span>
           <label
             ><input
               id="mm"
               type="text"
               inputmode="decimal"
-              aria-label="自定义平移步长，毫米"
+              aria-label="Custom move step in millimeters"
               value="5"
             />mm</label
           >
         </div>
-        <div class="step" id="rotation" role="group" aria-label="旋转步长">
-          <span>旋转</span>
+        <div class="step" id="rotation" role="group" aria-label="Rotation step">
+          <span>Rotate</span>
           <label
             ><input
               id="deg"
               type="text"
               inputmode="decimal"
-              aria-label="自定义旋转步长，度"
+              aria-label="Custom rotation step in degrees"
               value="1"
             />°</label
           >
@@ -152,30 +153,30 @@ Third-party notices are in ../licenses/.
         <button
           id="sync"
           aria-pressed="false"
-          title="开启后，操作任一侧会让两臂同时执行相同增量。Esc 取消同步"
+          title="Apply the same step to both arms from either panel. Press Esc to turn off sync."
         >
-          <svg><use href="#link" /></svg>双臂同步
+          <svg><use href="#link" /></svg>Sync
         </button>
       </div>
-      <section id="panels" aria-label="末端增量控制"></section>
+      <section id="panels" aria-label="End effector controls"></section>
     </main>
-    <aside id="busy" role="status">正在加载双臂仿真…</aside>
+    <aside id="busy" role="status">Loading dual-arm simulator…</aside>
     <div id="message" role="alert" hidden></div>
     <template id="simulator" data-mode="dual">
       <script src="../vendor/three.min.js"></script>
       <script src="../assets/wood.js"></script>
       <script src="../assets/panda-assets.js"></script>
-      <script src="../src/kinematics.js"></script>
+      <script src="../src/kinematics.js?v=2"></script>
       <script src="../vendor/mujoco.js"></script>
       <script src="../src/robot-shapes.js"></script>
-      <script src="physics.js"></script>
-      <script src="tasks.js"></script>
-      <script src="view.js"></script>
-      <script src="simulation.js?v=2"></script>
-      <script src="../src/skydive-prompt.js?v=2"></script>
+      <script src="physics.js?v=2"></script>
+      <script src="tasks.js?v=2"></script>
+      <script src="view.js?v=2"></script>
+      <script src="simulation.js?v=3"></script>
+      <script src="../src/skydive-prompt.js?v=4"></script>
       <script src="../src/trial-log.js?v=2"></script>
-      <script src="../src/recording.js?v=2"></script>
-      <script src="ui.js?v=3"></script>
+      <script src="../src/recording.js?v=4"></script>
+      <script src="ui.js?v=4"></script>
     </template>
     <script src="../src/welcome.js?v=5"></script>
   </body>

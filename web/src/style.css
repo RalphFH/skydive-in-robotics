@@ -12,14 +12,8 @@
   --bar: clamp(62px, 8.1vh, 76px);
   --pad: clamp(16px, 1.52vw, 25px);
   --control: clamp(28px, 3.6vh, 36px);
-  --numeric: 'SFMono-Regular', 'Menlo', Consolas, monospace;
-  font:
-    14px/1.45 -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    'PingFang SC',
-    'Microsoft YaHei',
-    sans-serif;
+  font: 14px/1.45 var(--ui-font);
+  font-variant-numeric: tabular-nums;
   background: #f3f6fa;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -202,8 +196,8 @@ main {
   border-radius: 0 0 14px 14px;
 }
 .scene-header {
-  height: clamp(52px, 6.6vh, 66px);
-  padding: 0 var(--pad);
+  min-height: clamp(52px, 6.6vh, 66px);
+  padding: 6px var(--pad);
   flex-shrink: 0;
   gap: 14px;
 }
@@ -744,7 +738,7 @@ input[type='range']::-moz-range-thumb {
   font: 500 14px var(--numeric);
 }
 #width small {
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ui-font);
 }
 .grip h3 svg {
   color: var(--accent);
@@ -813,7 +807,7 @@ dialog .head {
 }
 pre,
 code {
-  font: 12px/1.72 var(--numeric);
+  font: 12px/1.72 var(--mono-font);
 }
 code {
   color: #195ae4;
@@ -1063,7 +1057,7 @@ button[data-motion].held {
     padding: 5px 0 8px;
   }
   .scene-header {
-    height: 48px;
+    min-height: 48px;
   }
   .pose .head {
     height: 21%;
@@ -1442,7 +1436,7 @@ body:not(.axis-mode) #gizmo,
 }
 .axis-mode .scene-header {
   grid-column: 1/-1;
-  height: 35px;
+  min-height: 35px;
   padding: 0 1px;
 }
 .axis-mode .scene-list {
@@ -1646,7 +1640,8 @@ body:not(.axis-mode) #gizmo,
 }
 @media (max-width: 1030px) {
   .pad-options .segmented button {
-    min-width: 60px;
+    min-width: 54px;
+    padding-inline: 5px;
   }
   #gizmo {
     grid-template-columns: 1fr 1fr minmax(223px, 0.75fr);

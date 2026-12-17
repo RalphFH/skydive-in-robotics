@@ -8,41 +8,41 @@
   const tasks = [
     {
       id: 'spatial03',
-      title: '桌面取碗',
+      title: 'Bowl transfer',
       ref: 'LIBERO-Spatial 03',
-      instruction: '将桌面中央的黑碗放到白盘上',
+      instruction: 'Move the black bowl from the table center to the white plate',
       start: [0.448, 0, 0],
       goal: [0.526, 0.205, 0.006],
     },
     {
       id: 'spatial06',
-      title: '叠碗分离',
+      title: 'Unstack bowls',
       ref: 'LIBERO-Spatial 06',
-      instruction: '将白色烤盅上的黑碗放到白盘上',
+      instruction: 'Move the black bowl from the white ramekin to the white plate',
       start: [0.398, -0.095, 0.041],
       goal: [0.55, 0.16, 0.006],
     },
     {
       id: 'block',
-      title: '积木归位',
-      ref: '桌面训练 01',
-      instruction: '把红色积木放进红色方框内',
+      title: 'Block placement',
+      ref: 'Tabletop 01',
+      instruction: 'Place the red block inside the red square',
       start: [0.42, -0.085, 0],
       goal: [0.55, 0.15, 0.004],
     },
     {
       id: 'can',
-      title: '饮料收纳',
-      ref: '桌面训练 02',
-      instruction: '将黄色饮料罐放入蓝绿色收纳篮',
+      title: 'Can storage',
+      ref: 'Tabletop 02',
+      instruction: 'Put the yellow can in the teal basket',
       start: [0.46, 0.055, 0],
       goal: [0.395, -0.205, 0.009],
     },
     {
       id: 'ring',
-      title: '圆环套柱',
-      ref: '桌面训练 03',
-      instruction: '将蓝色圆环套到橙色立柱上',
+      title: 'Ring placement',
+      ref: 'Tabletop 03',
+      instruction: 'Slide the blue ring onto the orange peg',
       start: [0.405, 0.09, 0],
       goal: [0.56, -0.115, 0.012],
     },
@@ -53,7 +53,7 @@
       a.length !== n ||
       !Array.from(a).every(Number.isFinite)
     )
-      throw new TypeError('需要 ' + n + ' 个有限数值');
+      throw new TypeError('Expected ' + n + ' finite numbers.');
     return Array.from(a);
   };
   const rounded = (x) => Math.round(x * 1e6) / 1e6 || 0;
@@ -86,7 +86,7 @@
       penetrates(m.hand, 'hand') ||
       m.links.some((pose, i) => i > 1 && penetrates(pose, 'link' + i))
     )
-      throw new RangeError('动作受限');
+      throw new RangeError('This motion would cross the tabletop.');
   }
 
   // Recording is optional. A failed recording must never block the robot.
@@ -167,13 +167,13 @@
       return vector(deg, 7).map((x, i) => {
         const [lo, hi] = K.limits[i];
         if (x * rad < lo - 1e-8 || x * rad > hi + 1e-8)
-          throw new RangeError('J' + (i + 1) + ' 超出关节限位');
+          throw new RangeError('J' + (i + 1) + ' exceeds its joint limits.');
         return Math.max(lo, Math.min(hi, x * rad));
       });
     }
     function validateGap(gap) {
       if (!Number.isFinite(gap) || gap < 0 || gap > 80)
-        throw new RangeError('夹爪开度应为 0 到 80 mm');
+        throw new RangeError('Gripper width must be between 0 and 80 mm.');
       return gap;
     }
     function recordCommand(q, gap, input) {
@@ -208,7 +208,7 @@
     }
     function jogJoint(i, deg) {
       if (!Number.isInteger(i) || i < 1 || i > 7 || !Number.isFinite(deg))
-        throw new RangeError('关节编号为 1 至 7，增量单位为度');
+        throw new RangeError('Use joint numbers 1–7 and a step in degrees.');
       const joints = Array(7).fill(0);
       joints[i - 1] = deg;
       return step({ joints });
@@ -227,9 +227,9 @@
         !['joints', 'ee', 'gripper'].some((k) => Object.hasOwn(action, k)) ||
         Object.keys(action).some((k) => !['joints', 'ee', 'frame', 'gripper'].includes(k))
       )
-        throw new TypeError('组合指令需要 joints、ee 或 gripper');
+        throw new TypeError('Use joints, ee or gripper in a step command.');
       if ('frame' in action && !['world', 'tool'].includes(action.frame))
-        throw new TypeError('坐标系应为 world 或 tool');
+        throw new TypeError('Use world or tool for the reference frame.');
       const { joints } = physics.read();
       let q = null,
         gap;
@@ -237,7 +237,7 @@
         q = checkJoints(vector(action.joints, 7).map((v, i) => v + joints[i] / rad));
       if ('ee' in action) q = K.solveIncrement(q || joints, action.ee, action.frame);
       if ('gripper' in action) {
-        if (!Number.isFinite(action.gripper)) throw new TypeError('夹爪增量应为有限数值');
+        if (!Number.isFinite(action.gripper)) throw new TypeError('The gripper step must be a finite number.');
         gap = getState().gripperMm + action.gripper;
       }
       return execute(q, gap, action);
@@ -277,7 +277,7 @@
     }
     function selectScene(id) {
       const next = tasks.find((task) => task.id === id);
-      if (!next) throw new RangeError('未知场景');
+      if (!next) throw new RangeError('Unknown scene.');
       if (next === config) return reset();
       notifyRecorder((recorder) => recorder.interrupt('scene-change'));
       onInterrupt();
@@ -303,7 +303,7 @@
           ([k, v]) => !['joint', 'ee'].includes(k) || typeof v !== 'boolean',
         )
       )
-        throw new TypeError('请用布尔值指定 joint 或 ee 控制区显隐');
+        throw new TypeError('Set joint or ee to true or false to show or hide its controls.');
       onInterrupt();
       physics.stop();
       controls = { ...controls, ...flags };
@@ -324,7 +324,7 @@
       observe: () => ({ state: getState(), ...view.observe() }),
       observeRGBD: () => ({ state: getState(), ...view.observe(true) }),
       subscribe(fn) {
-        if (typeof fn !== 'function') throw new TypeError('请传入回调函数');
+        if (typeof fn !== 'function') throw new TypeError('Pass a callback function.');
         listeners.add(fn);
         return () => listeners.delete(fn);
       },

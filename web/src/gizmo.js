@@ -57,7 +57,7 @@
       const length = i === 2 ? r : Math.min(r * 1.48, (w * 0.5 - 36) / dir.x);
       const point = o.clone().addScaledVector(dir, length);
       const back = o.clone().addScaledVector(dir, -length);
-      return { i, key, dir, point, back, name: key + ' 轴平移' };
+      return { i, key, dir, point, back, name: 'Move along ' + key };
     });
     const text = handles
       .map((a) => {
@@ -132,7 +132,7 @@
       return {
         i,
         key: 'R' + name.toLowerCase(),
-        name: turn[i] + ' · 绕 ' + name + ' 轴',
+        name: turn[i] + ' around the ' + name + ' axis',
         point,
         angle,
         dir,

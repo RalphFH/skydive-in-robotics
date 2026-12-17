@@ -307,7 +307,7 @@
     const read = () => {
       const q = data.qpos;
       const joints = K.limits.map(([lo, hi], i) => clamp(q[i], lo, hi));
-      if (!joints.every(Number.isFinite)) throw new Error('动力学状态异常，请重置场景');
+      if (!joints.every(Number.isFinite)) throw new Error('Invalid physics state. Reset the scene.');
       const left = clamp(q[7], 0, 0.04),
         right = clamp(q[8], 0, 0.04);
       return { joints, left, right, width: clamp((left + right) * 1000, 0, 80) };

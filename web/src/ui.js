@@ -51,8 +51,8 @@
     '<button type="button" class="' +
     cls +
     '" aria-label="' +
+    (sign > 0 ? 'Increase ' : 'Decrease ') +
     name +
-    (sign > 0 ? ' 增加' : ' 减少') +
     '">' +
     icon(sign > 0 ? 'plus' : 'minus') +
     '</button>';
@@ -74,12 +74,12 @@
       hi +
       '" step="any" aria-label="' +
       name +
-      ' 关节角滑杆">' +
+      ' angle slider">' +
       '<span class="angle"><input type="text" inputmode="decimal" aria-label="' +
       name +
-      ' 关节角" spellcheck="false" title="输入角度，范围 ' +
+      ' angle" spellcheck="false" title="Enter an angle from ' +
       lo.toFixed(2) +
-      '° 至 ' +
+      '° to ' +
       hi.toFixed(2) +
       '°">°</span>' +
       btn(-1, name, 'nudge') +
@@ -136,13 +136,13 @@
       }
     }
     for (const [key, panel, title] of [
-      ['joint', '.joints', '关节角控制'],
-      ['ee', '.cartesian', '末端增量控制'],
+      ['joint', '.joints', 'joint controls'],
+      ['ee', '.cartesian', 'end effector controls'],
     ]) {
       const show = s.controls[key];
       if (state && state.controls[key] === show) continue;
       const b = $('#' + key + 'Eye');
-      b.title = (show ? '隐藏' : '显示') + title;
+      b.title = (show ? 'Hide ' : 'Show ') + title;
       b.setAttribute('aria-label', b.title);
       b.setAttribute('aria-expanded', show);
       b.innerHTML = icon(show ? 'eye' : 'eyeOff');
@@ -173,7 +173,7 @@
     console.error(e);
     $('#fault').hidden = false;
     $('#fault').textContent =
-      '场景加载失败。请用支持 WebGL 和 WebAssembly 的浏览器打开，并保持页面与资源文件在同一目录。';
+      'The scene could not load. Use a browser with WebGL and WebAssembly support and keep the web folder intact.';
     return;
   }
   function command(fn) {
@@ -230,7 +230,7 @@
   for (const task of api.listScenes()) {
     const option = document.createElement('button');
     option.dataset.id = task.id;
-    option.dataset.ref = task.ref.startsWith('LIBERO') ? '参考 ' + task.ref : task.ref;
+    option.dataset.ref = task.ref.startsWith('LIBERO') ? 'Based on ' + task.ref : task.ref;
     option.setAttribute('aria-pressed', task.id === state.sceneId);
     option.innerHTML =
       '<span>' + task.title + '</span><small>' + option.dataset.ref + '</small>' + icon('check');
@@ -315,7 +315,7 @@
       if (/^(?:\d+\.?\d*|\.\d+)$/.test(text) && value > 0 && value <= limit) apply(value);
       else {
         apply(step.value);
-        toast(name + '应大于 0 且不超过 ' + limit + ' ' + unit);
+        toast(name + ' must be greater than 0 and at most ' + limit + ' ' + unit);
       }
     };
     apply(step.value);
@@ -335,7 +335,7 @@
     function bump(sign) {
       const current = state.jointsDeg[i];
       const goal = Math.max(lo, Math.min(hi, current + sign * jointStep.value));
-      if (Math.abs(goal - current) < 1e-6) throw new RangeError('J' + (i + 1) + ' 已到关节限位');
+      if (Math.abs(goal - current) < 1e-6) throw new RangeError('J' + (i + 1) + ' is at its limit');
       set(goal);
     }
     buttons.forEach((b, k) =>
@@ -368,7 +368,7 @@
       if (edited)
         command(() => {
           const x = field.value.trim();
-          if (!x || !Number.isFinite(Number(x))) throw new Error('请输入有效角度');
+          if (!x || !Number.isFinite(Number(x))) throw new Error('Enter a valid angle.');
           set(Number(x));
         });
       field.value = fmt(state.jointsDeg[i]);
@@ -423,10 +423,10 @@
       [$('#mainView'), $('#mainLabel'), !swapped],
       [$('#wristView'), $('#wristLabel'), swapped],
     ]) {
-      label.textContent = main ? (fixedCameras ? '固定外部相机' : '主视角') : '腕部相机';
+      label.textContent = main ? (fixedCameras ? 'Fixed camera' : 'External camera') : 'Wrist camera';
       surface.setAttribute('aria-label', label.textContent);
       if (fixedCameras || compact || axisMode || $('#depthMode').value !== 'off') surface.removeAttribute('title');
-      else surface.title = main ? '拖动旋转，滚轮缩放，右键拖动平移，双击复位' : '相机跟随夹爪移动';
+      else surface.title = main ? 'Drag to orbit, scroll to zoom, right-drag to pan and double-click to reset.' : 'This camera moves with the gripper.';
     }
   }
   $('#swap').onclick = () => swap(!swapped);
@@ -444,7 +444,7 @@
     const full = document.fullscreenElement || viewport.classList.contains('fullview');
     const b = $('#fullscreen');
     b.innerHTML = icon(full ? 'shrink' : 'expand');
-    b.title = full ? '退出全屏' : '全屏查看';
+    b.title = full ? 'Exit full screen' : 'Full screen';
     b.setAttribute('aria-label', b.title);
   }
   $('#fullscreen').onclick = async () => {
@@ -525,7 +525,7 @@
   if (fixedCameras) {
     document.body.classList.add('fixed-cameras');
     depthMode.disabled = true;
-    depthMode.title = '本轮观测模式已固定';
+    depthMode.title = 'Camera views are locked for this trial.';
     for (const id of ['#swap', '#grid', '#recenter']) $(id).hidden = true;
   }
   function applyDepth() {
@@ -557,14 +557,14 @@
 
   async function copy(text) {
     const parent = $('#docs').open ? $('#docs') : document.body;
-    if (!await SkydivePrompt.write(text, parent)) return toast('浏览器未授权复制，请手动选择文本');
+    if (!await SkydivePrompt.write(text, parent)) return toast('Clipboard access was denied. Select and copy the text manually.');
     if ($('#docs').open) {
       const b = $('#copyCode');
-      b.textContent = '已复制';
+      b.textContent = 'Copied';
       setTimeout(() => {
-        b.innerHTML = icon('copy') + '复制示例';
+        b.innerHTML = icon('copy') + 'Copy example';
       }, 1500);
-    } else toast('已复制当前末端位姿');
+    } else toast('Tool pose copied');
   }
   $('#copyPose').onclick = () => copy(JSON.stringify(state.tcp));
   const snippets = {
@@ -572,9 +572,9 @@
       'const arm = window.skydive;',
       'console.table(arm.listScenes());',
       'arm.selectScene("block");',
-      'arm.jogJoint(1, 5);          // J1 增加 5°',
+      'arm.jogJoint(1, 5);          // Increase J1 by 5°',
       'arm.step({ee: [5, -5, 10, 0, 0, 0], gripper: -5});',
-      'arm.setGripper(40);          // 夹爪开度 40 mm',
+      'arm.setGripper(40);          // Set the gripper width to 40 mm',
       'console.log(arm.getState());',
     ],
     py: [
@@ -585,14 +585,14 @@
       'call("step", {"ee": [5, -5, 10, 0, 0, 0]})',
       'call("setGripper", 40)',
       'print(call("getState"))',
-      'snapshot("wrist")  # 保存腕部相机画面',
+      'snapshot("wrist")  # Save the wrist camera image',
     ],
   };
   function docs(lang) {
     $('#codeHint').textContent =
       lang === 'js'
-        ? '在此页面的浏览器开发者工具控制台中执行以下示例。'
-        : '在本地仓库的 bridge 目录运行 python3 server.py，再打开 http://127.0.0.1:8765/ 并保持页面开启。在同一目录中运行下方 Python 代码。';
+        ? 'Run this example in the developer console for this page.'
+        : 'From the bridge folder, run python3 server.py. Open http://127.0.0.1:8765/ and leave the tab open. Run the example from the same folder.';
     $('#code').textContent = snippets[lang].join('\n');
     for (const l of ['js', 'py']) $('#' + l + 'Tab').setAttribute('aria-pressed', l === lang);
   }

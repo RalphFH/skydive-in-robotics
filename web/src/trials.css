@@ -3,13 +3,13 @@ body {
   margin: 0;
   color: #1d1d1f;
   background: #fff;
-  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font: 17px/1.5 var(--ui-font);
+  letter-spacing: -.005em;
 }
 main { width: min(980px, 90%); margin: clamp(38px, 7vh, 90px) auto 64px; }
 p, h1, h2 { margin: 0; }
 header { color: #6e6e73; }
-.eyebrow { font-weight: 550; font-size: 15px; letter-spacing: -.02em; }
+.eyebrow { font-weight: 550; font-size: 15px; letter-spacing: -.012em; }
 .eyebrow span { margin-inline: 6px; color: #b4b4b8; font-weight: 400; }
 .row {
   display: flex;
@@ -19,10 +19,9 @@ header { color: #6e6e73; }
   gap: 14px;
 }
 header .row { margin: 12px 0; }
-h1, h2, b { color: #1d1d1f; font-weight: 600; letter-spacing: -.035em; line-height: 1.18; }
-h1 { font-size: clamp(32px, 4.5vw, 52px); }
-h1 span { margin-left: .4em; color: #86868b; }
-h2 { font-size: clamp(24px, 2.6vw, 32px); }
+h1, h2, b { color: #1d1d1f; font: 600 1em/1.12 var(--display-font); letter-spacing: -.012em; }
+h1 { font-size: clamp(38px, 5vw, 60px); letter-spacing: -.016em; }
+h2 { font-size: clamp(26px, 2.8vw, 34px); }
 button, select, input {
   font: inherit;
   font-size: 14px;
@@ -80,7 +79,7 @@ details[open] summary::after { transform: rotate(225deg); }
 details p, ol { margin: 0 0 22px; max-width: 54em; font-size: 15px; color: #515154; line-height: 1.8; }
 ol { padding-left: 1.35em; }
 li + li { margin-top: 8px; }
-#prompt { user-select: all; }
+#prompt { user-select: all; white-space: pre-line; }
 section + section { margin-top: 58px; }
 .sheet { overflow-x: auto; margin-block: 20px; }
 table { width: 100%; text-align: left; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
@@ -89,13 +88,17 @@ th, td { padding: 6px; }
 th:first-child, td:first-child { padding-left: 0; }
 th:last-child, td:last-child { padding-right: 0; }
 input, select { width: 100%; min-width: 60px; }
+td:nth-child(2) select, td:nth-child(3) select { min-width: 92px; }
+td:nth-child(5) select { min-width: 128px; }
 input[type=number] { width: 78px; }
 input[type=text] { min-width: 140px; }
 .summary { margin: 26px 0; font-size: 14px; font-variant-numeric: tabular-nums; color: #515154; }
 .summary strong { margin-right: 16px; color: #1d1d1f; }
 footer { padding-top: 22px; color: #6e6e73; font-size: 13px; }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .summary { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (max-width: 680px) {
   header .row { flex-direction: column; align-items: flex-start; }
   header p { font-size: 15px; }
 }

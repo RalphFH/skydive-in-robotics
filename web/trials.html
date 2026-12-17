@@ -1,78 +1,80 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>积木归位 · Skydive A/C 深度对照</title>
-  <link rel="stylesheet" href="src/skydive-prompt.css" />
-  <link rel="stylesheet" href="src/trials.css" />
+  <title>Block placement · RGB and depth trials · Skydive</title>
+  <link rel="stylesheet" href="src/typography.css" />
+  <link rel="stylesheet" href="src/skydive-prompt.css?v=2" />
+  <link rel="stylesheet" href="src/trials.css?v=3" />
 </head>
 <body>
 <main>
   <header>
     <p class="eyebrow">Skydive <span>/</span> Franka Panda</p>
     <div class="row">
-      <h1>积木归位<span>深度对照</span></h1>
-      <button class="primary" id="copy">复制 Skydive 指令</button>
+      <h1>Block placement</h1>
+      <button class="primary" id="copy">Copy Skydive prompt</button>
     </div>
-    <p>固定外部相机与随动腕相机。两组共用同一条指令，每轮 4 分钟。</p>
+    <p>Compare RGB with and without depth. Both trials use the same prompt and a four-minute limit.</p>
   </header>
-  <section aria-label="选择实验组">
+  <section aria-label="Choose a trial">
     <div class="launch">
       <a href="index.html?task=block&amp;trial=1&amp;compare=ac&amp;depth=off#focus" target="_blank" rel="noopener">
-        <img src="assets/block-rgb.webp" width="1120" height="700" alt="外部相机彩色画面" />
-        <div><small>A 组</small><b>仅 RGB</b><span aria-hidden="true">↗</span></div>
+        <img src="assets/block-rgb.webp" width="1120" height="700" alt="Color view from the fixed camera" />
+        <div><small>Group A</small><b>RGB only</b><span aria-hidden="true">↗</span></div>
       </a>
       <a href="index.html?task=block&amp;trial=1&amp;compare=ac&amp;depth=dense#focus" target="_blank" rel="noopener">
-        <img src="assets/block-depth.webp" width="1120" height="700" alt="同一画面的伪彩深度图" />
-        <div><small>C 组</small><b>RGB + 伪彩深度图</b><span aria-hidden="true">↗</span></div>
+        <img src="assets/block-depth.webp" width="1120" height="700" alt="Depth map of the same scene" />
+        <div><small>Group C</small><b>RGB + depth</b><span aria-hidden="true">↗</span></div>
       </a>
     </div>
     <details>
-      <summary>查看共用指令</summary>
+      <summary>View the shared prompt</summary>
       <p id="prompt"></p>
     </details>
     <details>
-      <summary>如何录制一轮实验？</summary>
+      <summary>How to record a trial</summary>
       <ol>
-        <li>每轮新开仿真，保持屏幕和窗口大小一致。两组都锁定相机，C 组在每幅 RGB 画面旁同步显示深度图。</li>
-        <li>点击「准备录制」，选择当前仿真标签页。看到「等待操控」后，把共用指令发给新的 Skydive 任务。首次操控机械臂或夹爪时开始录像和计时。</li>
-        <li>任务完成或计时到 04:00 时停止 Skydive，保留松手后至少 2 秒的画面。点击红色方块，下载录像和 JSON 日志。全程无操控时点击「等待操控」可单独下载日志。</li>
+        <li>Open a fresh simulation for each trial. Keep the screen and window size the same. Both groups use a fixed camera and a wrist camera. Group C adds a live depth map beside each color view.</li>
+        <li>Select Record and share the simulation tab. When the button reads Waiting, send the shared prompt to a new Skydive session. The first arm or gripper command starts the recording and the timer.</li>
+        <li>Stop Skydive when the task ends or the timer reaches 04:00. Keep the scene visible for at least two seconds after release. Select Stop to download the video and JSON log. If no command arrived, select Waiting to save just the log.</li>
       </ol>
     </details>
   </section>
-  <section aria-label="观察记录">
-    <div class="row"><h2>实验记录</h2><div><button id="add">＋ 加一轮</button><button id="save">导出 CSV</button></div></div>
+  <section aria-label="Trial log">
+    <div class="row"><h2>Trial log</h2><div><button id="add">+ Add trial</button><button id="save">Export CSV</button></div></div>
     <div class="sheet">
       <table>
-        <thead><tr><th>组别</th><th>首次闭爪带起</th><th>曾经带起</th><th>闭爪次数</th><th>结果</th><th>耗时（秒）</th><th>备注 / 录像名</th></tr></thead>
+        <thead><tr><th>Group</th><th>Lift on first try</th><th>Any lift</th><th>Closures</th><th>Outcome</th><th>Time (s)</th><th>Notes or recording</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
     <div class="summary" aria-live="polite">
-      <p><strong>A 组</strong><span id="summary-A"></span></p>
-      <p><strong>C 组</strong><span id="summary-C"></span></p>
+      <p><strong>Group A</strong><span id="summary-A"></span></p>
+      <p><strong>Group C</strong><span id="summary-C"></span></p>
     </div>
     <details>
-      <summary>如何判定结果？</summary>
-      <p>积木随夹爪离开桌面算「带起」。松爪并抬起后，积木底面完整落在垫子上且保持 2 秒算「放稳」。两者都达到才算完成。多轮测试交替采用 A → C 和 C → A。</p>
-      <p>窗口被挡、控制冲突或指令未送达时选「未有效启动」。结果留空或未有效启动的轮次不计入汇总。正常接收指令却没有动作时选「无动作」，两项都计为失败。每项显示成功次数 / 可判定次数，缺失或不确定的判定不计入该项分母。</p>
+      <summary>How to score a trial</summary>
+      <p>A lift counts when the gripper raises the block off the table. For a stable placement, the entire base of the block must stay on the pad for two seconds after the gripper releases and moves away. Completing the task requires both a lift and a stable placement.</p>
+      <p>Record whether the first gripper closure lifted the block, whether any attempt did, and how many times the gripper closed. Alternate the order of trials between A then C and C then A.</p>
+      <p>Choose “Invalid start” if the view was blocked, another app took control, or the prompt never arrived. Blank outcomes and invalid starts are excluded. Choose “No action” if Skydive had control but did nothing. This counts as a failure on both measures. Each score shows successes out of trials with a known result for that measure.</p>
     </details>
-    <footer id="status" role="status">记录仅保存在当前页面，关闭或刷新前请导出 CSV。</footer>
+    <footer id="status" role="status">Entries stay in this tab. Export the CSV before you refresh or close it.</footer>
   </section>
 </main>
-<script src="src/skydive-prompt.js?v=3"></script>
+<script src="src/skydive-prompt.js?v=4"></script>
 <script>
   const byId = id => document.getElementById(id);
   const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
   const groups = ['A', 'C'];
-  const yesNo = ['—', '是', '否', '不确定'];
+  const yesNo = ['—', 'Yes', 'No', 'Unsure'];
   function addRow() {
     const group = ['A', 'C', 'C', 'A'][byId('rows').rows.length % 4];
     const tr = byId('rows').insertRow();
     const fields = [
       groups, yesNo, yesNo, 'number',
-      ['—', '放稳', '未放稳', '超时', '无动作', '未有效启动', '不确定'],
+      ['—', 'Placed', 'Not placed', 'Timed out', 'No action', 'Invalid start', 'Unsure'],
       'number', 'text',
     ];
     fields.forEach((field, i) => {
@@ -93,24 +95,25 @@
   }
   function updateSummary() {
     const rows = readRows();
-    const ratio = scores => scores.filter(Boolean).length + ' / ' + scores.length;
+    const ratio = scores => scores.length ? scores.filter(Boolean).length + ' / ' + scores.length : '—';
     for (const group of groups) {
       const first = [], complete = [];
       let valid = 0;
       for (const [arm, liftedFirst, liftedEver, , result] of rows) {
-        if (arm !== group || result === '—' || result === '未有效启动') continue;
+        if (arm !== group || result === '—' || result === 'Invalid start') continue;
         valid++;
-        if (result === '无动作') {
+        if (result === 'No action') {
           first.push(false);
           complete.push(false);
           continue;
         }
-        if (liftedFirst === '是' || liftedFirst === '否') first.push(liftedFirst === '是');
-        if (result === '未放稳' || result === '超时' || liftedEver === '否') complete.push(false);
-        else if (result === '放稳' && liftedEver === '是') complete.push(true);
+        if (liftedFirst === 'Yes' || liftedFirst === 'No') first.push(liftedFirst === 'Yes');
+        if (result === 'Not placed' || result === 'Timed out' || liftedEver === 'No') complete.push(false);
+        else if (result === 'Placed' && liftedEver === 'Yes') complete.push(true);
       }
       byId('summary-' + group).textContent =
-        '有效 ' + valid + ' 轮　首次夹起 ' + ratio(first) + '　任务完成 ' + ratio(complete);
+        valid + (valid === 1 ? ' trial' : ' trials') + ' · Lift on first try ' + ratio(first) +
+        ' · Completed ' + ratio(complete);
     }
   }
   addRow();

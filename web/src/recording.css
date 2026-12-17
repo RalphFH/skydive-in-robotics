@@ -81,7 +81,7 @@ dialog.trial-result {
   border-radius: 16px;
   background: white;
   color: #17283d;
-  font: 14px/1.65 -apple-system, "PingFang SC", sans-serif;
+  font: 15px/1.5 var(--ui-font);
   box-shadow: 0 15px 70px #04112724;
 }
 dialog.trial-result::backdrop { background: #142e505c; }

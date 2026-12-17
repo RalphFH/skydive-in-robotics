@@ -1,8 +1,8 @@
 # Skydive in Robotics
 
-> **复制 Skydive 指令**　进入单臂或双臂仿真后，在任务栏点击「复制 Skydive 指令」。简约模式下按钮位于夹爪标题旁。粘贴到 Skydive 即可开始当前任务。
+> **复制 Skydive 指令**　英文实验入口中点击「Copy Skydive prompt」。单臂和双臂仿真页使用「Copy prompt」，简约模式下按钮位于夹爪标题旁。粘贴到 Skydive 即可开始当前任务。
 >
-> **[实验录制](docs/depth.zh-CN.md#实验录制)**　点击「准备录制」，选中当前仿真标签页，等显示「等待操控」再发送指令。首次操控机械臂或夹爪时自动开录。结束后可在本地下载无声录像和同名 JSON 动作日志。
+> **[实验录制](docs/depth.zh-CN.md#实验录制)**　点击「Record」，选中当前仿真标签页，等显示「Waiting」再发送指令。首次操控机械臂或夹爪时自动开录。点击「Stop」后可在本地下载无声录像和同名 JSON 动作日志。
 >
 > **积木归位 A/C 对照 · Privileged depth**　下载此分支，解压后用桌面浏览器打开 [web/trials.html](web/trials.html)。A 仅显示 RGB，C 在每路 RGB 旁同步显示伪彩深度图。两组都使用固定外部相机、随夹爪移动的腕相机和同一段指令。每轮独立启动 Skydive，手动记录结果并导出 CSV。无需 Python。
 >

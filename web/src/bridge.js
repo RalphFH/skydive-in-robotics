@@ -66,7 +66,7 @@
         if (!cmd.id) continue;
         let reply;
         try {
-          if (!methods.has(cmd.method) || !Array.isArray(cmd.args)) throw new Error('指令无效');
+          if (!methods.has(cmd.method) || !Array.isArray(cmd.args)) throw new Error('Invalid command.');
           const result = await window.skydive[cmd.method](...cmd.args);
           reply = { tab, id: cmd.id, ok: true, result };
         } catch (error) {

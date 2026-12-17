@@ -1,0 +1,14 @@
+/* Resolve fonts locally so the simulator also works offline. */
+:root {
+  --ui-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --display-font: "SF Pro Display", var(--ui-font);
+  --numeric: var(--ui-font);
+  --mono-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--ui-font);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font-family: inherit; }
+input, output, table { font-variant-numeric: tabular-nums; }
+code, kbd, pre { font-family: var(--mono-font); }

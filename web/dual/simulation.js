@@ -11,8 +11,8 @@
   };
   const table = [1.68, 1];
   const tasks = {
-    lift_pot: '两只夹爪分别夹住两侧锅柄，一起将锅水平抬离桌面。',
-    stack_blocks_two: '把红色积木放在桌面标记内，再将绿色积木叠在红色积木上，松开双爪。',
+    lift_pot: 'Grasp one handle with each gripper and lift the pot off the table, keeping it level.',
+    stack_blocks_two: 'Place the red block inside the marked area, stack the green block on top and open both grippers.',
   };
   const number = (x) => Math.round(x * 1e6) / 1e6 || 0;
   const deg = 180 / Math.PI;
@@ -48,27 +48,27 @@
       !Object.keys(obj).length ||
       Object.keys(obj).some((k) => !allowed.includes(k))
     )
-      throw new TypeError('双臂动作格式错误');
+      throw new TypeError('Invalid dual-arm command.');
   }
   function plan(side, input, measured) {
     validateObject(input, ['frame', 'ee', 'gripper']);
     const { ee = [0, 0, 0, 0, 0, 0], frame = 'world', gripper = 0 } = input;
     if (!Object.hasOwn(input, 'ee') && !Object.hasOwn(input, 'gripper'))
-      throw new TypeError('缺少末端或夹爪增量');
-    if (!['tool', 'world'].includes(frame)) throw new TypeError('坐标系必须为 world 或 tool');
+      throw new TypeError('Specify an end effector or gripper increment.');
+    if (!['tool', 'world'].includes(frame)) throw new TypeError('Frame must be "world" or "tool".');
     if (
       !Array.isArray(ee) ||
       ee.length !== 6 ||
       !Array.from(ee).every(Number.isFinite) ||
       !Number.isFinite(gripper)
     )
-      throw new TypeError('末端需要 6 个有限数，夹爪需要 1 个有限数');
+      throw new TypeError('Use six finite numbers for the end effector and one for the gripper.');
     if (Math.hypot(...ee.slice(0, 3)) > 300 || Math.hypot(...ee.slice(3)) > 90)
-      throw new RangeError('每步合计最多平移 300 mm、旋转 90°');
+      throw new RangeError('Each step can move up to 300 mm and rotate up to 90°.');
     const target = {};
     if (gripper !== 0) {
       const width = number(measured.width) + gripper;
-      if (width < -1e-6 || width > 80.000001) throw new RangeError('夹爪开度应在 0–80 mm 之间');
+      if (width < -1e-6 || width > 80.000001) throw new RangeError('Gripper opening must be between 0 and 80 mm.');
       target.gap = Math.min(80, Math.max(0, width));
     }
     if (ee.some(Boolean)) {
@@ -143,7 +143,7 @@
       return getState();
     }
     function selectScene(name, layout = 0) {
-      if (!Object.hasOwn(tasks, name)) throw new RangeError('未知双臂任务');
+      if (!Object.hasOwn(tasks, name)) throw new RangeError('Unknown dual-arm task.');
       if (physics) notifyRecorder((recorder) => recorder.interrupt('scene-change'));
       const next = root.DualTasks.create(view.scene, name, layout);
       let nextPhysics;

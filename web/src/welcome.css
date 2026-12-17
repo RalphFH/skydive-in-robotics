@@ -125,12 +125,8 @@ html:has(#welcome[open]) {
 #welcomeTitle {
   outline: none;
   display: block;
-  font:
-    710 clamp(56px, 7.05vw, 109px) / 0.99 -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
-  letter-spacing: -0.028em;
+  font: 650 clamp(56px, 7.05vw, 109px) / 1.02 var(--display-font);
+  letter-spacing: -0.016em;
   margin: clamp(20px, 2.7vh, 32px) 0 clamp(20px, 3.5vh, 38px) -0.05em;
   white-space: nowrap;
 }
@@ -142,7 +138,7 @@ html:has(#welcome[open]) {
   max-width: 100%;
   color: #44546f;
   font-size: clamp(17px, 1.4vw, 21px);
-  line-height: 1.8;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 .welcome-actions {
@@ -179,6 +175,7 @@ html:has(#welcome[open]) {
   margin-left: 2px;
 }
 #welcome .welcome-links .launch {
+  flex: 1 1 0;
   padding-inline: clamp(16px, 1.55vw, 25px);
   background: var(--blue);
   border: 1px solid transparent;
@@ -338,6 +335,9 @@ html:has(#welcome[open]) {
     gap: 7px;
   }
 }
+@media (max-width: 1460px) {
+  #welcome #starRepo svg { display: none; }
+}
 @media (max-width: 1200px) {
   #welcome:not(.phone) .welcome-links a svg {
     display: none;
@@ -369,9 +369,11 @@ html:has(#welcome[open]) {
 }
 @media (min-width: 761px) and (max-width: 920px) {
   #welcome .welcome-links :is(.launch, #starRepo) {
-    padding-inline: 10px;
+    padding-inline: 7px;
     font-size: 14px;
   }
+  #welcome .welcome-links { gap: 7px; }
+  #welcome #starRepo img { width: 16px; height: 16px; }
 }
 @media (max-width: 900px) {
   .welcome-nav {

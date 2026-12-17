@@ -2,7 +2,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const sides = ['left', 'right'],
-    names = { left: '左臂', right: '右臂' };
+    names = { left: 'Left', right: 'Right' };
   const axes = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'];
   const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
   let api,
@@ -37,14 +37,14 @@
       btn.type = 'button';
       btn.dataset.step = n;
       btn.textContent = n;
-      btn.setAttribute('aria-label', (id === 'mm' ? '平移 ' : '旋转 ') + n + units);
+      btn.setAttribute('aria-label', id === 'mm' ? 'Move ' + n + ' mm' : 'Rotate ' + n + '°');
       label.before(btn);
       btn.onclick = () => set(n);
       return btn;
     });
     function set(v) {
       if (!Number.isFinite(v) || v < 0.01 || v > limit) {
-        warn(new Error('步长范围 0.01–' + limit + ' ' + units));
+        warn(new Error('Choose a step from 0.01 to ' + limit + (units === '°' ? '°' : ' mm') + '.'));
         v = current;
       }
       if (current !== v) SkydiveRecorder.event('step', { control: id, value: v });
@@ -162,13 +162,13 @@
     const name = names[side],
       panel = document.createElement('section');
     panel.className = 'panel ' + side;
-    panel.setAttribute('aria-label', name + '末端增量');
+    panel.setAttribute('aria-label', name + ' arm controls');
     panel.innerHTML =
       '<header><h2><b>' +
       (side === 'left' ? 'L' : 'R') +
       '</b>' +
       name +
-      '</h2>' +
+      ' arm</h2>' +
       '<div class="grip"><div class="arm-value">' +
       icon('hand') +
       '<output></output>mm</div></div></header>';
@@ -178,12 +178,12 @@
     slider.min = 0;
     slider.max = 80;
     slider.step = 1;
-    slider.setAttribute('aria-label', name + '夹爪开度，毫米');
-    button(grip, name + '闭合夹爪', '闭合', { side, code: 'close', gap: 0 });
-    button(grip, name + '开度减小 1 mm', icon('minus'), { side, code: 'gap-', value: -1 }, 'nudge');
+    slider.setAttribute('aria-label', name + ' gripper opening in millimeters');
+    button(grip, 'Close ' + side + ' gripper', 'Close', { side, code: 'close', gap: 0 });
+    button(grip, 'Narrow ' + side + ' gripper by 1 mm', icon('minus'), { side, code: 'gap-', value: -1 }, 'nudge');
     grip.append(slider);
-    button(grip, name + '开度增加 1 mm', icon('plus'), { side, code: 'gap+', value: 1 }, 'nudge');
-    button(grip, name + '张开夹爪', '张开', { side, code: 'open', gap: 80 });
+    button(grip, 'Widen ' + side + ' gripper by 1 mm', icon('plus'), { side, code: 'gap+', value: 1 }, 'nudge');
+    button(grip, 'Open ' + side + ' gripper', 'Open', { side, code: 'open', gap: 80 });
     let sliding = false;
     slider.oninput = () => {
       sliding = true;
@@ -201,7 +201,7 @@
     for (let row = 0; row < 2; row++) {
       const axesRow = document.createElement('div');
       axesRow.className = 'axes';
-      axesRow.setAttribute('aria-label', row ? '旋转' : '平移');
+      axesRow.setAttribute('aria-label', row ? 'Rotate' : 'Move');
       for (let i = 3 * row; i < 3 * row + 3; i++) {
         const pair = document.createElement('div'),
           label = document.createElement('b');
@@ -210,7 +210,7 @@
         for (const value of [-1, 1]) {
           const code = axes[i] + (value < 0 ? '-' : '+');
           if (value === 1) pair.append(label);
-          button(pair, name + ' ' + code, icon(value < 0 ? 'minus' : 'plus'), {
+          button(pair, name + ' arm ' + code, icon(value < 0 ? 'minus' : 'plus'), {
             side,
             code,
             axis: i,
@@ -252,14 +252,18 @@
   $('sync').onclick = () => sync(!linked);
   window.SkydivePrompt.bind($('copySkydive'), () => {
     const coordinates =
-      frame === 'world' ? '世界系，两臂共用固定方向' : '工具系，两臂各沿自己的夹爪轴移动';
+      frame === 'world'
+        ? 'Base is selected. Both arms share the same fixed axes.'
+        : 'Tool is selected. Each arm moves along its own gripper axes.';
     return [
-      '请操作当前双臂仿真，完成「' + $('task').selectedOptions[0].text + '」。' + api.getState().instruction,
-      '只看主视角和左右腕相机，用页面上的步长、平移、旋转和夹爪控件操作。',
-      '当前使用' + coordinates + '。双臂同步已' + (linked ? '开启' : '关闭') + '。',
-      '可按需切换双臂同步，开启后操作任意一侧都会同时控制两臂。',
-      '不要重置、更换布局、查看源码或调用接口。完成后根据画面报告结果和不确定之处。',
-    ].join('');
+      'Complete “' + $('task').selectedOptions[0].text + '” in the dual-arm simulator.',
+      api.getState().instruction,
+      'Use only the main and wrist cameras. Adjust the step sizes and use the Move, Rotate and gripper controls on screen.',
+      coordinates,
+      'Sync is ' + (linked ? 'on' : 'off') + '. Toggle it as needed. When on, either panel controls both arms together.',
+      'Do not reset, shuffle the layout, inspect source code or call an API.',
+      'Report the outcome from the camera views and mention any uncertainty.',
+    ].join(' ');
   });
   for (const key of ['world', 'tool'])
     $(key).onclick = () => {
@@ -277,7 +281,7 @@
   function fatal(e) {
     stop();
     document.querySelector('main').inert = true;
-    $('busy').textContent = '仿真无法运行，建议用最新版 Chrome 打开。' + e.message;
+    $('busy').textContent = 'Unable to run the simulator. Try a browser with WebGL and WebAssembly support. ' + e.message;
     $('busy').hidden = false;
     console.error(e);
   }

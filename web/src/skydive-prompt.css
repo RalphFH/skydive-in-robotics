@@ -10,7 +10,7 @@
   color: #fff;
   box-shadow: 0 3px 14px #0e192722;
   pointer-events: none;
-  font: 500 14px/1.5 -apple-system, "PingFang SC", sans-serif;
+  font: 500 14px/1.5 var(--ui-font);
 }
 dialog.skydive-manual {
   width: min(540px, 90vw);
@@ -20,7 +20,7 @@ dialog.skydive-manual {
   border-radius: 14px;
   color: #192333;
   background: #fff;
-  font: 14px/1.6 -apple-system, "PingFang SC", sans-serif;
+  font: 15px/1.5 var(--ui-font);
 }
 .skydive-manual::backdrop { background: #16253e50; }
 .skydive-manual p { margin: 0; }

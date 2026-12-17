@@ -38,7 +38,8 @@ const mediaDevices = {
   },
 };
 const element = () => ({
-  dataset: {}, querySelector: element, addEventListener: noop, setAttribute: noop,
+  dataset: {}, children: {}, querySelector(key) { return this.children[key] ??= element(); },
+  addEventListener: noop, setAttribute: noop,
   append: noop, after: noop, before: noop, blur: noop, focus: noop, showModal: noop,
 });
 const page = vm.createContext({
@@ -54,17 +55,21 @@ for (const file of ['trial-log', 'recording'])
 const recorder = page.SkydiveRecorder;
 const read = () => ({ sceneId: 'block', jointsDeg: [0], gripperMm: 80 });
 const button = recorder.bind(element(), read, () => ({ depth: 'z' }));
+const label = () => button.querySelector('span').textContent;
+assert.equal(label(), 'Record');
 async function arm() {
   button.onclick();
   await settle();
   assert.equal(recorder.active, true);
   assert.equal(button.dataset.mode, 'armed');
+  assert.equal(label(), 'Waiting');
   assert.equal(track.readyState, 'live');
 }
 async function result(video) {
   await settle();
   assert.equal(recorder.active, false);
   assert.equal(button.dataset.mode, 'idle');
+  assert.equal(label(), 'Record');
   assert.equal(track.readyState, 'ended');
   assert.deepEqual(downloads.map(b => b.type), video ? ['video/webm', 'application/json'] : ['application/json']);
   const report = JSON.parse(await downloads.at(-1).text());
@@ -82,6 +87,7 @@ async function result(video) {
   recorder.command(read, { gripperMm: 50 });
   assert.equal(starts, 1);
   assert.equal(button.dataset.mode, 'live');
+  assert.equal(label(), 'Stop 00:00');
   now += 700;
   recorder.command(read, { gripperMm: 30 });
   button.onclick();
