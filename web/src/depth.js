@@ -3,17 +3,50 @@
   'use strict';
   const T = THREE;
 
-  // Encode linear, positive view-space Z before the perspective divide. An
-  // unlit RGBA8 target works without floating point render-target extensions.
-  function sensor(renderer, scene) {
-    const material = new T.ShaderMaterial({
-      vertexShader: `
+  // Both the metric API and the visible color pass use positive camera Z (mm).
+  const vertexShader = `
         varying float z;
         void main() {
           vec4 p = modelViewMatrix * vec4(position, 1.);
           z = -p.z * 1000.;
           gl_Position = projectionMatrix * p;
-        }`,
+        }`;
+  const ranges = { main: [1200, 2200], wrist: [40, 440] };
+  const colors = ['#fde749', '#76dc74', '#15b8b5', '#305cac', '#18173f'];
+
+  function depthPass(renderer, scene, material, render) {
+    const hidden = [];
+    const background = scene.background, override = scene.overrideMaterial;
+    const clear = renderer.getClearColor(new T.Color()), alpha = renderer.getClearAlpha();
+    const previous = renderer.getRenderTarget();
+    const shadows = renderer.shadowMap.needsUpdate;
+    try {
+      // Exclude grid lines and the transparent planes used for fake shadows.
+      scene.traverseVisible((o) => {
+        if (o.isLine || o.material?.depthWrite === false) {
+          hidden.push(o);
+          o.visible = false;
+        }
+      });
+      scene.background = null;
+      scene.overrideMaterial = material;
+      renderer.shadowMap.needsUpdate = false;
+      renderer.setClearColor(0, 0);
+      render();
+    } finally {
+      renderer.setRenderTarget(previous);
+      renderer.setClearColor(clear, alpha);
+      renderer.shadowMap.needsUpdate = shadows;
+      scene.overrideMaterial = override;
+      scene.background = background;
+      for (const o of hidden) o.visible = true;
+    }
+  }
+
+  // An unlit RGBA8 target works without floating point render-target extensions.
+  function sensor(renderer, scene) {
+    const material = new T.ShaderMaterial({
+      vertexShader,
       fragmentShader: `
         varying float z;
         void main() {
@@ -26,31 +59,11 @@
     return (camera, w, h) => {
       target.setSize(w, h);
       if (pixels.length !== 4 * w * h) pixels = new Uint8Array(4 * w * h);
-      const hidden = [];
-      const background = scene.background, override = scene.overrideMaterial;
-      const clear = renderer.getClearColor(new T.Color()), alpha = renderer.getClearAlpha();
-      const previous = renderer.getRenderTarget();
-      try {
-        // Exclude grid lines and the transparent planes used for fake shadows.
-        scene.traverseVisible((o) => {
-          if (o.isLine || o.material?.depthWrite === false) {
-            hidden.push(o);
-            o.visible = false;
-          }
-        });
-        scene.background = null;
-        scene.overrideMaterial = material;
-        renderer.setClearColor(0, 0);
+      depthPass(renderer, scene, material, () => {
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
         renderer.readRenderTargetPixels(target, 0, 0, w, h, pixels);
-      } finally {
-        renderer.setRenderTarget(previous);
-        renderer.setClearColor(clear, alpha);
-        scene.overrideMaterial = override;
-        scene.background = background;
-        for (const o of hidden) o.visible = true;
-      }
+      });
       // WebGL starts at the bottom left. The PNG and depth start at the top left.
       const bytes = new Uint8Array(2 * w * h);
       for (let y = h - 1, i = 0; y >= 0; y--) {
@@ -61,6 +74,27 @@
       }
       return bytes;
     };
+  }
+
+  // Interpolate in display RGB so the shader matches the CSS scale. Fixed
+  // camera-specific ranges make a given depth the same color across frames.
+  function colorMaterial() {
+    return new T.ShaderMaterial({
+      vertexShader,
+      uniforms: {
+        range: { value: new T.Vector2() },
+        ramp: { value: colors.map(hex => new T.Color(hex).convertLinearToSRGB()) },
+      },
+      fragmentShader: `
+        varying float z;
+        uniform vec2 range;
+        uniform vec3 ramp[5];
+        void main() {
+          float t = 4. * clamp((z - range.x) / (range.y - range.x), 0., 1.);
+          int i = min(3, int(t));
+          gl_FragColor = vec4(mix(ramp[i], ramp[i+1], t - float(i)), 1.);
+        }`,
+    });
   }
 
   function encode(bytes) {
@@ -75,7 +109,7 @@
   window.makeDepth = function (renderer, scene, orbit, surfaces) {
     const ray = new T.Raycaster();
     const tcp = new T.Vector3();
-    let readFrame, mode = 'off';
+    let readFrame, color, mode = 'off';
 
     function panel(surface) {
       const root = document.createElement('div');
@@ -91,6 +125,15 @@
           <div class="depth-scale" hidden></div>
         </div>`;
       surface.after(root);
+      const dense = document.createElement('canvas');
+      dense.className = 'dense-map';
+      const legend = document.createElement('div');
+      legend.className = 'dense-legend';
+      legend.innerHTML = '<b></b><i><span></span></i><em></em>';
+      legend.querySelector('i').style.background = 'linear-gradient(to right,' + colors.join(',') + ')';
+      root.after(dense, legend);
+      const ctx = dense.getContext('2d', { alpha: false });
+      let lastCamera;
       const $ = (s) => root.querySelector(s);
       const point = $('.depth-point'), map = $('canvas'), button = $('button');
       const cursor = new T.Vector2();
@@ -207,7 +250,28 @@
           pin.set(0, 0);
           cursor.copy(pin);
           if (!map.hidden) toggleMap();
-          root.hidden = mode === 'off';
+          root.hidden = mode === 'off' || mode === 'dense';
+        },
+        drawDense(cam) {
+          const name = cam === orbit ? 'main' : 'wrist';
+          const [near, far] = ranges[name];
+          if (cam !== lastCamera) {
+            lastCamera = cam;
+            dense.setAttribute('aria-label', (name === 'main' ? '主相机' : '腕相机') + '光轴深度图');
+            legend.querySelector('b').textContent = '近 ' + near;
+            legend.querySelector('span').textContent = (near + far) / 2;
+            legend.querySelector('em').textContent = far + ' 远';
+          }
+          const { width: w, height: h } = surface;
+          if (dense.width !== w || dense.height !== h) {
+            dense.width = w;
+            dense.height = h;
+          }
+          color.uniforms.range.value.set(near, far);
+          renderer.setViewport(0, 0, w, h);
+          renderer.render(scene, cam);
+          const source = renderer.domElement;
+          ctx.drawImage(source, 0, source.height - h, w, h, 0, 0, w, h);
         },
         draw(cam, distance) {
           if (root.hidden) return;
@@ -222,12 +286,21 @@
 
     const panels = surfaces.map(panel);
     return {
+      ranges,
       reset(next = mode) {
         mode = next;
         for (const p of panels) p.reset();
       },
       update(position) {
         tcp.fromArray(position);
+      },
+      drawDense(major, minor) {
+        if (mode !== 'dense') return;
+        color ??= colorMaterial();
+        depthPass(renderer, scene, color, () => {
+          panels[0].drawDense(major);
+          panels[1].drawDense(minor);
+        });
       },
       draw(major, minor, distance) {
         panels[0].draw(major, distance);

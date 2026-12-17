@@ -37,6 +37,11 @@
     minus: '<path d="M5 12h14"/>',
   };
   const $ = (sel) => document.querySelector(sel);
+  const params = new URLSearchParams(location.search);
+  const trial = params.get('trial') === '1';
+  const compare = params.get('compare');
+  const fixedCameras = trial && (params.get('depth') === 'dense' ||
+    (compare === 'ac' && (params.get('depth') || 'off') === 'off'));
   const icon = (name) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
   document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
   const rad = Math.PI / 180;
@@ -406,20 +411,21 @@
     showGrid(false);
   };
   function swap(on) {
+    if (fixedCameras && on) return;
     gizmo.stop();
     swapped = on;
     SkydiveRecorder.event('cameras', { swapped });
     syncCameras();
   }
   function syncCameras() {
-    view.setCameras(swapped, compact || !axisMode);
+    view.setCameras(swapped, compact || !axisMode, fixedCameras);
     for (const [surface, label, main] of [
       [$('#mainView'), $('#mainLabel'), !swapped],
       [$('#wristView'), $('#wristLabel'), swapped],
     ]) {
-      label.textContent = main ? '主视角' : '腕部相机';
+      label.textContent = main ? (fixedCameras ? '固定外部相机' : '主视角') : '腕部相机';
       surface.setAttribute('aria-label', label.textContent);
-      if (compact || axisMode || $('#depthMode').value !== 'off') surface.removeAttribute('title');
+      if (fixedCameras || compact || axisMode || $('#depthMode').value !== 'off') surface.removeAttribute('title');
       else surface.title = main ? '拖动旋转，滚轮缩放，右键拖动平移，双击复位' : '相机跟随夹爪移动';
     }
   }
@@ -512,27 +518,41 @@
       exitFocus.click();
     }
   });
-  const params = new URLSearchParams(location.search);
   const scene = params.get('task');
   if (api.listScenes().some((s) => s.id === scene)) api.selectScene(scene);
   const depthMode = $('#depthMode');
-  if (['z', 'xyz'].includes(params.get('depth'))) depthMode.value = params.get('depth');
+  if (['z', 'xyz', 'dense'].includes(params.get('depth'))) depthMode.value = params.get('depth');
+  if (fixedCameras) {
+    document.body.classList.add('fixed-cameras');
+    depthMode.disabled = true;
+    depthMode.title = '本轮观测模式已固定';
+    for (const id of ['#swap', '#grid', '#recenter']) $(id).hidden = true;
+  }
+  function applyDepth() {
+    const dense = depthMode.value === 'dense';
+    document.body.classList.toggle('dense', dense);
+    document.body.classList.toggle('paired', dense || (compare === 'ac' && depthMode.value === 'off'));
+    view.setDepth(depthMode.value);
+  }
   depthMode.onchange = () => {
     SkydiveRecorder.event('depth-mode', { depth: depthMode.value });
-    view.setDepth(depthMode.value);
+    applyDepth();
     depthMode.blur();
     syncCameras();
   };
-  view.setDepth(depthMode.value);
+  applyDepth();
   const recordTrial = SkydiveRecorder.bind(copySkydive, api.getState, () => ({
-    arms: 1, frame, axisMode, compact, swapped, trial: params.get('trial') === '1',
+    arms: 1, frame, axisMode, compact, swapped, trial, fixedCameras,
     depth: depthMode.value, jointDeg: jointStep.value,
+    ...(compare === 'ac' && document.body.classList.contains('paired')
+      ? { compare, group: depthMode.value === 'dense' ? 'C' : 'A' } : {}),
+    ...(depthMode.value === 'dense' ? { depthRangesMm: view.depthRanges } : {}),
     translationMm: transStep.value, rotationDeg: rotStep.value,
   }));
   syncLayout();
 
   SkydivePrompt.bind(copySkydive, () => SkydivePrompt.single(state, {
-    axisMode, frame, depth: depthMode.value, trial: params.get('trial') === '1',
+    axisMode, frame, depth: depthMode.value, trial, compare,
   }));
 
   async function copy(text) {

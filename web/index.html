@@ -36,7 +36,7 @@ Third-party notices are in licenses/.
     <link rel="stylesheet" href="src/focus.css?v=5" />
     <link rel="stylesheet" href="src/skydive-prompt.css" />
     <link rel="stylesheet" href="src/recording.css?v=2" />
-    <link rel="stylesheet" href="src/depth.css" />
+    <link rel="stylesheet" href="src/depth.css?v=5" />
   </head>
   <body>
     <dialog id="welcome" aria-labelledby="welcomeTitle">
@@ -266,10 +266,11 @@ Third-party notices are in licenses/.
               <canvas id="mainView" aria-label="机械臂主视角"></canvas>
               <span class="cam-tag"><i data-icon="camera"></i><b id="mainLabel">主视角</b></span>
               <div class="toolbar">
-                <select id="depthMode" aria-label="相机观测" title="悬停测量，单击固定像素。XYZ 为所指表面相对夹爪中心的基座系偏移">
+                <select id="depthMode" aria-label="相机观测" title="伪彩深度图与 RGB 同步显示。点测模式下悬停测量，单击固定像素">
                   <option value="off">RGB</option>
-                  <option value="z">RGB + 深度</option>
-                  <option value="xyz">RGB + 深度 + ΔXYZ</option>
+                  <option value="dense">RGB + 伪彩深度图</option>
+                  <option value="z">RGB + 深度点测</option>
+                  <option value="xyz">RGB + 点测 + ΔXYZ</option>
                 </select>
                 <button
                   id="grid"
@@ -561,18 +562,18 @@ Third-party notices are in licenses/.
       <script src="src/kinematics.js"></script>
       <script src="src/props.js"></script>
       <script src="src/kitchen.js"></script>
-      <script src="src/depth.js?v=2"></script>
-      <script src="src/scene.js?v=3"></script>
+      <script src="src/depth.js?v=4"></script>
+      <script src="src/scene.js?v=5"></script>
       <script src="vendor/mujoco.js"></script>
       <script src="src/robot-shapes.js"></script>
       <script src="src/physics.js"></script>
       <script src="src/simulation.js?v=4"></script>
       <script src="src/input.js?v=3"></script>
       <script src="src/gizmo.js"></script>
-      <script src="src/skydive-prompt.js?v=2"></script>
+      <script src="src/skydive-prompt.js?v=3"></script>
       <script src="src/trial-log.js?v=2"></script>
-      <script src="src/recording.js?v=2"></script>
-      <script src="src/ui.js?v=9"></script>
+      <script src="src/recording.js?v=3"></script>
+      <script src="src/ui.js?v=11"></script>
       <script src="src/bridge.js?v=2"></script>
     </template>
     <script src="src/welcome.js?v=5"></script>

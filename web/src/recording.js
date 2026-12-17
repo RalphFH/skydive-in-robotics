@@ -68,7 +68,8 @@
     const list = document.createElement('dl');
     for (const [name, ms] of [
       ['等待操控', report.waitMs],
-      ['首次深度取样', report.firstDepthMs],
+      ...(['z', 'xyz'].includes(report.settings.depth) || report.firstDepthMs !== null
+        ? [['首次深度取样', report.firstDepthMs]] : []),
       ['首条控制指令', report.firstCommandMs],
       ['首次运动反馈', report.firstMotionMs],
     ]) {

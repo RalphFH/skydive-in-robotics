@@ -4,9 +4,10 @@
 >
 > **[实验录制](docs/depth.zh-CN.md#实验录制)**　点击「准备录制」，选中当前仿真标签页，等显示「等待操控」再发送指令。首次操控机械臂或夹爪时自动开录。结束后可在本地下载无声录像和同名 JSON 动作日志。
 >
-> **单臂深度对照实验 · Privileged depth**
-> 下载此分支，解压后用桌面浏览器打开 [web/trials.html](web/trials.html)，复制指令并选择 A 或 B。每轮独立启动 Skydive，手动记录结果，可导出 CSV。无需 Python。
-> Open `web/trials.html` locally to compare RGB against RGB plus simulated depth on the same block task. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
+> **积木归位 A/C 对照 · Privileged depth**　下载此分支，解压后用桌面浏览器打开 [web/trials.html](web/trials.html)。A 仅显示 RGB，C 在每路 RGB 旁同步显示伪彩深度图。两组都使用固定外部相机、随夹爪移动的腕相机和同一段指令。每轮独立启动 Skydive，手动记录结果并导出 CSV。无需 Python。
+>
+> Open `web/trials.html` locally to compare RGB alone (A) with RGB and two aligned, live depth maps (C) on the same block task. [实验说明与 RGB-D API](docs/depth.zh-CN.md)
+>
 > 下方项目主页及演示均来自上游，网页演示不包含本分支的改动。
 
 Can OpenAI Skydive complete simulated robot manipulation tasks using only camera views and on-screen controls?
@@ -52,9 +53,9 @@ Select **单臂仿真** or press Esc on the home page. Choose one of five tasks 
 
 ### [Single-arm focus mode · 单臂简约模式](https://619lyz.github.io/skydive-in-robotics/#focus)
 
-For Skydive tests, select **进入简约模式** in the simulator prompt. To pick a task and controls first, dismiss the prompt and click **简约模式** in the toolbar when ready. Only the two camera views and active controls remain. Drag the main view to rotate the camera or double-click it to restore the default view. Include the task goal in your prompt. Press Esc or use the small icon next to the gripper controls to return without resetting the simulation.
+For Skydive tests, select **进入简约模式** in the simulator prompt. To pick a task and controls first, dismiss the prompt and click **简约模式** in the toolbar when ready. Only the two camera views and active controls remain. In the regular simulator, drag the main view to rotate the camera or double-click it to restore the default view. A/C trials lock the external camera. Include the task goal in your prompt. Press Esc or use the small icon next to the gripper controls to return without resetting the simulation.
 
-用 Skydive 测试时，推荐点击仿真台提示里的「进入简约模式」。也可以先关闭提示，选好任务和操控方式，再点右上角「简约模式」。简约模式只保留两路画面和当前展开的操控台。拖动主画面可以换视角，双击可恢复默认视角。请在指令里写清任务目标。按 Esc 或点夹爪区的收起图标可返回，场景不会重置。
+用 Skydive 测试时，推荐点击仿真台提示里的「进入简约模式」。也可以先关闭提示，选好任务和操控方式，再点右上角「简约模式」。简约模式只保留两路画面和当前展开的操控台。普通仿真可拖动主画面换视角，双击恢复默认视角。A/C 对照固定外部相机。请在指令里写清任务目标。按 Esc 或点夹爪区的收起图标可返回，场景不会重置。
 
 ### Single-arm prompt for Skydive · 单臂测试指令模板
 
@@ -98,12 +99,15 @@ Run from the repository root. The browser console exposes `window.skydive`. The 
 
 在仓库根目录执行命令。浏览器控制台可使用 `window.skydive`。Python 接口仅控制本地服务打开的单臂页面。
 
+To check A/C rendering, evaluate [tests/check_ac.js](tests/check_ac.js) in a fresh, fully loaded trial tab for each group. [相机与深度图自检](docs/depth.zh-CN.md#相机与深度图自检)
+
 ```sh
 # Node.js 24
 node tests/test_ik.cjs
 node tests/test_physics.cjs
 node tests/dual_physics.cjs
 node tests/dual_goals.cjs
+node tests/test_skydive_prompt.cjs
 
 # Playwright + Chrome
 node tests/check_entry.cjs

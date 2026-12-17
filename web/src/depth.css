@@ -84,3 +84,205 @@ body:not(.focus-mode) .viewport .depth-info {
   #depthMode { font-size: 12px; max-width: 115px; }
   body:not(.focus-mode) .viewport .depth-info { top: 54px; right: 10px; }
 }
+
+/* Paired focus trials keep the same projection and RGB resolution in A and C.
+   The header is outside the image, including on the wrist camera. */
+.dense-map, .dense-legend { display: none; }
+.fixed-cameras :is(#mainView, #wristView, .dense-map) { object-fit: contain; }
+.fixed-cameras #depthMode { cursor: default; }
+.focus-mode.paired {
+  --gap: clamp(12px, 2.3dvh, 28px);
+  --pad: clamp(16px, 1.5vw, 24px);
+  --ink: #1d1d1f;
+  --accent: #0071e3;
+  --numeric: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --strip: clamp(36px, 5.2dvh, 52px);
+  font-variant-numeric: tabular-nums;
+  background: #f5f5f7;
+  color: var(--ink);
+}
+:is(.dense, .focus-mode.paired) :is(.viewport, .wrist-panel) {
+  --tile: calc((100% - var(--gap)) / 2);
+  background: transparent;
+  border-radius: 0;
+  container-type: inline-size;
+}
+.dense:not(.focus-mode) { --strip: 34px; }
+:is(.dense, .focus-mode.paired) :is(#mainView, #wristView, .dense-map) {
+  position: absolute;
+  top: var(--strip);
+  width: var(--tile);
+  height: calc(100% - var(--strip));
+  border-radius: 16px;
+}
+.dense .dense-map {
+  display: block;
+  right: 0;
+  pointer-events: none;
+}
+:is(.dense, .focus-mode.paired) :is(.viewport, .wrist-panel) .cam-tag {
+  display: flex;
+  left: 0;
+  top: 0;
+  height: var(--strip);
+  background: none;
+  padding: 0 2px;
+  color: #1d1d1f;
+  font-size: 15px;
+}
+:is(.dense, .focus-mode.paired) .cam-tag b { font-weight: 600; }
+:is(.dense, .focus-mode.paired) .cam-tag svg { display: none; }
+:is(.dense, .focus-mode.paired) .cam-tag::after {
+  content: 'RGB';
+  color: #6e6e73;
+  font: 500 12px var(--numeric);
+}
+.dense .dense-legend {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: var(--strip);
+  width: var(--tile);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #515154;
+  padding-inline: 2px;
+  font: 13px var(--numeric);
+  white-space: nowrap;
+}
+.dense-legend::before {
+  content: '光轴深度 · mm';
+  font: 550 14px -apple-system, sans-serif;
+  color: #1d1d1f;
+  margin-right: 6px;
+}
+.dense-legend b, .dense-legend em { font: inherit; }
+.dense-legend i { height: 6px; flex: 1; border-radius: 4px; position: relative; }
+.dense-legend span {
+  background: #f5f5f7;
+  padding: 0 5px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-style: normal;
+  transform: translate(-50%, -50%);
+}
+.dense:not(.focus-mode) .swap-cam { top: calc(var(--strip) + 6px); right: 7px; }
+@container (max-width: 740px) {
+  .dense-legend::before { content: 'Z · mm'; margin-right: 0; }
+  .dense-legend span { display: none; }
+  .dense .dense-legend { gap: 5px; padding-inline: 5px; font-size: 11px; }
+}
+@container (max-width: 420px) {
+  .dense-legend::before { content: 'mm'; font-size: 11px; }
+  .dense .dense-legend { gap: 3px; padding-inline: 2px; font-size: 10px; }
+  .dense .cam-tag::after, .dense .cam-tag svg { display: none; }
+}
+.focus-mode.paired main,
+.focus-mode.paired:not(.axis-mode) main {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(160px, 1fr)) auto;
+}
+.focus-mode.paired.axis-mode main {
+  grid-template-rows: repeat(2, minmax(160px, 1fr)) var(--deck);
+}
+.focus-mode.paired:not(.dense) :is(.viewport, .wrist-panel) {
+  justify-self: center;
+  width: calc((100% - var(--gap)) / 2);
+  --tile: 100%;
+}
+@media (min-width: 901px) {
+  /* Both rows have the same 8:5 cameras. Let the whitespace sit outside
+     the images and their labels, even when the window is very wide. */
+  .fixed-cameras.focus-mode:not(.axis-mode) :is(.viewport, .wrist-panel) {
+    --max-tile: calc((max(620px, 100dvh) - 3 * var(--gap) - 2 * var(--strip)) * .8);
+    justify-self: center;
+    max-width: var(--max-tile);
+  }
+  .fixed-cameras.focus-mode.dense:not(.axis-mode) :is(.viewport, .wrist-panel) {
+    width: 100%;
+    max-width: calc(var(--max-tile) * 2 + var(--gap));
+  }
+  .fixed-cameras.focus-mode:not(.axis-mode) .viewport { align-self: end; }
+  .fixed-cameras.focus-mode:not(.axis-mode) .wrist-panel { align-self: start; }
+  .fixed-cameras.focus-mode:not(.axis-mode) :is(#mainView, #wristView) {
+    position: relative;
+    top: 0;
+    margin-top: var(--strip);
+    aspect-ratio: 8 / 5;
+    height: auto;
+  }
+  .focus-mode.paired:not(.axis-mode) main {
+    --controls: clamp(370px, 28vw, 480px);
+    grid-template-columns: minmax(0, 1fr) var(--controls);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    min-height: 620px;
+  }
+  .focus-mode.paired #buttons.control-column {
+    grid-area: 1 / 2 / 3 / 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1.2fr 1fr .78fr;
+  }
+  .focus-mode.paired #buttons.control-column:is(.joint-hidden, .ee-hidden) {
+    grid-template-rows: 1.7fr 1fr;
+  }
+  .fixed-cameras.focus-mode.paired #buttons.joint-hidden:not(.ee-hidden) {
+    /* Align the control column with both camera rows on a tall display. */
+    align-self: center;
+    height: clamp(562px, (100vw - var(--controls) - 4 * var(--gap)) * .625 + 2 * var(--strip) + var(--gap), 100%);
+  }
+  .focus-mode.paired #buttons.joint-hidden.ee-hidden { grid-template-rows: auto; }
+  .focus-mode.paired #buttons.joint-hidden .motion { gap: clamp(10px, 2.4dvh, 24px); }
+  .focus-mode.paired #buttons.joint-hidden .pair,
+  .focus-mode.paired #buttons.joint-hidden .grip-controls .base { height: clamp(46px, 7.2dvh, 76px); }
+  .focus-mode.paired #buttons:not(.joint-hidden, .ee-hidden) .joint { --control: clamp(24px, 3.3dvh, 42px); }
+  .focus-mode.paired #buttons:not(.joint-hidden, .ee-hidden) .pair,
+  .focus-mode.paired #buttons:not(.joint-hidden, .ee-hidden) .grip-controls .base {
+    height: clamp(33px, 5.4dvh, 68px);
+  }
+}
+@media (max-width: 900px) {
+  .fixed-cameras.focus-mode.paired:not(.axis-mode) main {
+    grid-template-rows: repeat(2, calc((100vw - 3 * var(--gap)) * .3125 + var(--strip))) auto;
+  }
+}
+
+/* A single accent marks the active step and interactive controls. */
+.focus-mode.paired #buttons .panel { border: 0; border-radius: 20px; }
+.focus-mode.paired #buttons :is(.head, .grip > .row),
+.focus-mode.paired #buttons:not(.joint-hidden.ee-hidden) .grip > .row { border: 0; }
+.focus-mode.paired #buttons :is(h2, h3) { color: #1d1d1f; white-space: nowrap; }
+.focus-mode.paired #buttons :is(h2, .grip h3) { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+.focus-mode.paired #buttons :is(h2, h3) > svg { display: none; }
+.focus-mode.paired #buttons .segmented { background: #f2f2f4; }
+.focus-mode.paired #buttons .segmented button[aria-pressed='true'] { color: #1d1d1f; }
+.focus-mode.paired #buttons .step button:not([aria-pressed='true']),
+.focus-mode.paired #buttons .step-field:not(:focus-within, .custom) {
+  background: #f5f5f7;
+  color: #424245;
+  border-color: transparent;
+}
+.focus-mode.paired #buttons .step button { border-radius: 9px; }
+.focus-mode.paired #buttons .step button:not([aria-pressed='true']):hover { background: #e8e8ed; }
+.focus-mode.paired #buttons :is(.pair, .grip-controls button) {
+  border: 0;
+  border-radius: 14px;
+  background: #f5f5f7;
+}
+.focus-mode.paired #buttons .pair span { color: #1d1d1f; font-size: 15px; }
+.focus-mode.paired #buttons .pair button { border: 0; background: transparent; }
+.focus-mode.paired #buttons :is(.pair button, .grip-controls button) { color: #06c; }
+.focus-mode.paired #buttons :is(.pair button, .grip-controls button):hover { background: #e8e8ed; }
+.focus-mode.paired #buttons [data-motion].held { color: white; background: var(--accent); }
+.focus-mode.paired #buttons #width { color: #6e6e73; margin-left: 8px; }
+.focus-mode.paired #buttons :is(#copySkydive, #recordTrial) { border: 0; border-radius: 99px; }
+.focus-mode.paired #buttons :is(#copySkydive, #recordTrial[data-mode='idle']) { background: #f5f5f7; color: #1d1d1f; }
+.focus-mode.paired #buttons :is(#copySkydive, #recordTrial):hover { background: #e8e8ed; }
+.focus-mode.paired #copySkydive svg { display: none; }
+@container (min-width: 326px) {
+  .focus-mode.paired #copySkydive > span { display: inline; }
+}
+@container (max-width: 325px) {
+  .focus-mode.paired #copySkydive svg { display: block; }
+}

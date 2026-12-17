@@ -386,6 +386,7 @@
     put(scene, new T.DirectionalLight(0xbfd9ff, 0.72), 0.2, 0.6, 0.5);
     let dirty = true,
       swapped = false,
+      fixedCameras = false,
       orbitSurface = null;
     const table = makeTable(scene, config, () => {
       dirty = true;
@@ -442,19 +443,25 @@
     function draw(force = false) {
       if (!dirty && !force) return;
       dirty = false;
-      const W = viewport.clientWidth,
-        H = viewport.clientHeight;
+      const W = canvas.clientWidth,
+        H = canvas.clientHeight;
       if (!W || !H) return;
       const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2400000 / (W * H)));
-      const w = Math.round(W * ratio),
-        h = Math.round(H * ratio);
+      // Lock both projections to the API's 8:5 frame in A/C trials. Resizing
+      // may change sampling resolution, never camera distance or field of view.
+      const frameUnits = (width, height) => Math.max(1, Math.floor(Math.min(width / 8, height / 5) * ratio));
+      const units = frameUnits(W, H);
+      const w = fixedCameras ? 8 * units : Math.round(W * ratio),
+        h = fixedCameras ? 5 * units : Math.round(H * ratio);
       if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
-      const a = secondary.clientWidth / secondary.clientHeight || 1.5;
-      const sw = Math.min(
-        Math.max(480, Math.round(secondary.clientWidth * ratio)),
-        w,
-        Math.floor(h * a),
-      );
+      const a = fixedCameras ? 8 / 5 : secondary.clientWidth / secondary.clientHeight || 1.5;
+      const sw = fixedCameras
+        ? 8 * Math.min(units, frameUnits(secondary.clientWidth, secondary.clientHeight))
+        : Math.min(
+            Math.max(480, Math.round(secondary.clientWidth * ratio)),
+            w,
+            Math.floor(h * a),
+          );
       const sh = Math.round(sw / a);
       if (secondary.width !== sw || secondary.height !== sh) {
         secondary.width = sw;
@@ -473,6 +480,8 @@
       renderer.setViewport(0, 0, sw, sh);
       renderer.render(scene, minor);
       secondary.getContext('2d').drawImage(canvas, 0, h - sh, sw, sh, 0, 0, sw, sh);
+      // Copy each depth pass at its RGB resolution before restoring main RGB.
+      depth.drawDense(major, minor);
       renderer.setViewport(0, 0, w, h);
       renderer.render(scene, major);
       depth.draw(major, minor, orbit.position.distanceTo(center));
@@ -481,6 +490,7 @@
       dirty = true;
     });
     ro.observe(viewport);
+    ro.observe(canvas);
     ro.observe(secondary);
     let drag = null;
     const zoom = (k) => {
@@ -571,16 +581,18 @@
       draw,
       resetView,
       observe,
+      depthRanges: depth.ranges,
       setDepth(mode) {
         depth.reset(mode);
         dirty = true;
       },
       objects: () => objects,
-      setCameras(swap, interactive) {
+      setCameras(swap, interactive, fixed = false) {
         drag = null;
+        fixedCameras = fixed;
         if (swapped !== swap) depth.reset();
         swapped = swap;
-        orbitSurface = interactive ? (swapped ? secondary : canvas) : null;
+        orbitSurface = interactive && !fixed ? (swapped ? secondary : canvas) : null;
         for (const surface of [canvas, secondary]) {
           surface.classList.toggle('orbit-control', surface === orbitSurface);
         }

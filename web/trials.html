@@ -3,85 +3,77 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>积木归位 · Skydive 深度对照</title>
+  <title>积木归位 · Skydive A/C 深度对照</title>
   <link rel="stylesheet" href="src/skydive-prompt.css" />
-  <style>
-    * { box-sizing: border-box }
-    body { margin: 0; font: 15px/1.7 -apple-system, "PingFang SC", sans-serif; background: #f3f6fa; color: #162740 }
-    main { width: min(1020px, 94%); margin: 36px auto }
-    header, .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap }
-    h1, h2, p { margin: 0 }
-    h1 { font-size: 30px; letter-spacing: -.03em }
-    h2 { font-size: 17px }
-    small, .note { color: #56677f; font-size: 14px }
-    header span { font-size: 13px; color: #1753c1; letter-spacing: .08em; font-weight: 650 }
-    section { margin-top: 16px; border: 1px solid #dbe3ed; background: white; border-radius: 15px; padding: 22px }
-    .launch { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 14px; margin: 16px 0 8px }
-    .launch a { border: 1px solid #c4d6f3; color: #12469c; background: #f0f6ff; border-radius: 10px; padding: 17px 18px; text-decoration: none }
-    .launch a:last-child { color: #076555; background: #eefbf8; border-color: #b3e3d9 }
-    .launch a:hover { box-shadow: 0 2px 9px #0c33671a; border-color: currentColor }
-    b { display: block; font-size: 18px; margin-bottom: 3px }
-    b::after { content: "↗"; float: right }
-    #prompt { margin-top: 14px; padding: 14px 16px; background: #f6f8fc; border-radius: 9px; user-select: all }
-    button, input, select { font: inherit; border: 1px solid #cbd6e3; border-radius: 7px; background: white; color: inherit; padding: 6px 9px }
-    button { cursor: pointer; font-weight: 500; color: #1857bd; padding-inline: 14px; font-size: 14px }
-    button:hover { background: #edf4ff }
-    button.primary { background: #205fda; color: white; border-color: transparent }
-    .sheet { overflow-x: auto; margin: 12px 0 }
-    table { width: 100%; text-align: left; border-collapse: collapse; font-size: 14px; white-space: nowrap }
-    th { color: #536882; font-weight: 500 }
-    th, td { padding: 7px 5px; border-bottom: 1px solid #e9eef5 }
-    input[type=number] { width: 72px }
-    input[type=text] { min-width: 150px; width: 100% }
-    td:nth-child(5) select { max-width: 140px }
-    .note { margin-top: 9px }
-    footer { padding: 12px 2px; font-size: 13px; color: #64748b }
-  </style>
+  <link rel="stylesheet" href="src/trials.css" />
 </head>
 <body>
 <main>
   <header>
-    <div><span>SKYDIVE &nbsp; / &nbsp; FRANKA PANDA</span><h1>积木归位 · 深度对照</h1></div>
-    <small>同一初始场景　每轮 4 分钟　两路相机</small>
+    <p class="eyebrow">Skydive <span>/</span> Franka Panda</p>
+    <div class="row">
+      <h1>积木归位<span>深度对照</span></h1>
+      <button class="primary" id="copy">复制 Skydive 指令</button>
+    </div>
+    <p>固定外部相机与随动腕相机。两组共用同一条指令，每轮 4 分钟。</p>
   </header>
-  <section>
-    <div class="row"><h2>两组共用指令</h2><button class="primary" id="copy">复制 Skydive 指令</button></div>
-    <p id="prompt"></p>
+  <section aria-label="选择实验组">
     <div class="launch">
-      <a href="index.html?task=block&amp;trial=1&amp;depth=off#focus" target="_blank" rel="noopener">
-        <b>A　仅 RGB</b>主相机和腕相机，原版按钮控制
+      <a href="index.html?task=block&amp;trial=1&amp;compare=ac&amp;depth=off#focus" target="_blank" rel="noopener">
+        <img src="assets/block-rgb.webp" width="1120" height="700" alt="外部相机彩色画面" />
+        <div><small>A 组</small><b>仅 RGB</b><span aria-hidden="true">↗</span></div>
       </a>
-      <a href="index.html?task=block&amp;trial=1&amp;depth=z#focus" target="_blank" rel="noopener">
-        <b>B　RGB + 真值深度</b>悬停读毫米值，单击固定像素，可切换深度图
+      <a href="index.html?task=block&amp;trial=1&amp;compare=ac&amp;depth=dense#focus" target="_blank" rel="noopener">
+        <img src="assets/block-depth.webp" width="1120" height="700" alt="同一画面的伪彩深度图" />
+        <div><small>C 组</small><b>RGB + 伪彩深度图</b><span aria-hidden="true">↗</span></div>
       </a>
     </div>
-    <p class="note">每轮新开仿真，保持同一屏和窗口大小。点击「准备录制」并选择当前仿真标签页。看到黄色「等待操控」后，把指令发给新的 Skydive 任务。第一条机械臂或夹爪指令会启动录像和 4 分钟计时，查看深度不占用操控时间。</p>
-    <p class="note">完成或计时到 04:00 时停止 Skydive，保留松手后至少 2 秒的画面。点击红色方块结束录像，下载录像和 JSON 日志。全程无操控时点击「等待操控」，可单独下载日志。</p>
+    <details>
+      <summary>查看共用指令</summary>
+      <p id="prompt"></p>
+    </details>
+    <details>
+      <summary>如何录制一轮实验？</summary>
+      <ol>
+        <li>每轮新开仿真，保持屏幕和窗口大小一致。两组都锁定相机，C 组在每幅 RGB 画面旁同步显示深度图。</li>
+        <li>点击「准备录制」，选择当前仿真标签页。看到「等待操控」后，把共用指令发给新的 Skydive 任务。首次操控机械臂或夹爪时开始录像和计时。</li>
+        <li>任务完成或计时到 04:00 时停止 Skydive，保留松手后至少 2 秒的画面。点击红色方块，下载录像和 JSON 日志。全程无操控时点击「等待操控」可单独下载日志。</li>
+      </ol>
+    </details>
   </section>
-  <section>
-    <div class="row"><h2>观察记录</h2><div><button id="add">＋ 加一轮</button> <button id="save">导出 CSV</button></div></div>
-    <p class="note">「带起」指积木随夹爪离开桌面。「放稳」指松爪并抬起后，积木底面完整落在垫子上，保持 2 秒。用备注区分抓空、抬起后滑落和落点偏移。</p>
+  <section aria-label="观察记录">
+    <div class="row"><h2>实验记录</h2><div><button id="add">＋ 加一轮</button><button id="save">导出 CSV</button></div></div>
     <div class="sheet">
       <table>
-        <thead><tr><th>组别</th><th>首次闭爪带起</th><th>曾经带起</th><th>闭爪次数</th><th>结果</th><th>操控耗时 (秒)</th><th>深度取样</th><th>备注 / 截图名</th></tr></thead>
+        <thead><tr><th>组别</th><th>首次闭爪带起</th><th>曾经带起</th><th>闭爪次数</th><th>结果</th><th>耗时（秒）</th><th>备注 / 录像名</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
-    <p class="note">若窗口被挡、控制权冲突或指令没送达，选「未有效启动」，排除后重试。若正常接收指令却没有动作，单独记「无动作」。深度取样按能观察到的光标与读数变化填写。</p>
-    <footer id="status" role="status">手动填写，记录仅留在当前页面，关闭或刷新前请导出 CSV。</footer>
+    <div class="summary" aria-live="polite">
+      <p><strong>A 组</strong><span id="summary-A"></span></p>
+      <p><strong>C 组</strong><span id="summary-C"></span></p>
+    </div>
+    <details>
+      <summary>如何判定结果？</summary>
+      <p>积木随夹爪离开桌面算「带起」。松爪并抬起后，积木底面完整落在垫子上且保持 2 秒算「放稳」。两者都达到才算完成。多轮测试交替采用 A → C 和 C → A。</p>
+      <p>窗口被挡、控制冲突或指令未送达时选「未有效启动」。结果留空或未有效启动的轮次不计入汇总。正常接收指令却没有动作时选「无动作」，两项都计为失败。每项显示成功次数 / 可判定次数，缺失或不确定的判定不计入该项分母。</p>
+    </details>
+    <footer id="status" role="status">记录仅保存在当前页面，关闭或刷新前请导出 CSV。</footer>
   </section>
 </main>
-<script src="src/skydive-prompt.js?v=2"></script>
+<script src="src/skydive-prompt.js?v=3"></script>
 <script>
   const byId = id => document.getElementById(id);
   const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
+  const groups = ['A', 'C'];
   const yesNo = ['—', '是', '否', '不确定'];
-  function addRow(group) {
+  function addRow() {
+    const group = ['A', 'C', 'C', 'A'][byId('rows').rows.length % 4];
     const tr = byId('rows').insertRow();
     const fields = [
-      ['A', 'B'], yesNo, yesNo, 'number',
+      groups, yesNo, yesNo, 'number',
       ['—', '放稳', '未放稳', '超时', '无动作', '未有效启动', '不确定'],
-      'number', ['—', '有', '没看到', '不适用'], 'text',
+      'number', 'text',
     ];
     fields.forEach((field, i) => {
       const el = document.createElement(Array.isArray(field) ? 'select' : 'input');
@@ -94,24 +86,47 @@
       tr.insertCell().append(el);
     });
     tr.cells[0].firstChild.value = group;
-    if (group === 'A') tr.cells[6].firstChild.value = '不适用';
-    tr.cells[0].firstChild.onchange = e => {
-      tr.cells[6].firstChild.value = e.target.value === 'A' ? '不适用' : '—';
-    };
   }
-  addRow('A');
-  addRow('B');
-  byId('add').onclick = () => addRow(byId('rows').rows.length % 2 ? 'B' : 'A');
-  byId('prompt').textContent = SkydivePrompt.blockTrial;
-  SkydivePrompt.bind(byId('copy'), () => SkydivePrompt.blockTrial);
+  function readRows() {
+    return [...byId('rows').rows].map(row => [...row.cells].map(cell => cell.firstChild.value))
+      .filter(row => row.slice(1).some(value => value !== '—' && value.trim()));
+  }
+  function updateSummary() {
+    const rows = readRows();
+    const ratio = scores => scores.filter(Boolean).length + ' / ' + scores.length;
+    for (const group of groups) {
+      const first = [], complete = [];
+      let valid = 0;
+      for (const [arm, liftedFirst, liftedEver, , result] of rows) {
+        if (arm !== group || result === '—' || result === '未有效启动') continue;
+        valid++;
+        if (result === '无动作') {
+          first.push(false);
+          complete.push(false);
+          continue;
+        }
+        if (liftedFirst === '是' || liftedFirst === '否') first.push(liftedFirst === '是');
+        if (result === '未放稳' || result === '超时' || liftedEver === '否') complete.push(false);
+        else if (result === '放稳' && liftedEver === '是') complete.push(true);
+      }
+      byId('summary-' + group).textContent =
+        '有效 ' + valid + ' 轮　首次夹起 ' + ratio(first) + '　任务完成 ' + ratio(complete);
+    }
+  }
+  addRow();
+  addRow();
+  updateSummary();
+  byId('rows').onchange = updateSummary;
+  byId('add').onclick = addRow;
+  byId('prompt').textContent = SkydivePrompt.blockAC;
+  SkydivePrompt.bind(byId('copy'), () => SkydivePrompt.blockAC);
   byId('save').onclick = () => {
-    const rows = [...byId('rows').rows].map(row =>
-      [...row.cells].map(cell => cell.firstChild.value));
+    const rows = readRows();
     const quote = s => '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
     const csv = [headings, ...rows].map(r => r.map(quote).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff', csv], {type:'text/csv;charset=utf-8'}));
-    a.download = 'skydive-block-' + new Date().toISOString().slice(0,10) + '.csv';
+    a.download = 'skydive-block-ac-' + new Date().toISOString().slice(0,10) + '.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   };

@@ -2,17 +2,25 @@
 (() => {
   'use strict';
 
-  // Keep the A/B trial wording identical, including the conditional depth cue.
-  const blockTrial =
+  const blockTask =
     '请实际操作当前单臂仿真，把红色 A 积木夹起，移到白底红框 A 垫子中心，松开并抬起夹爪。' +
-    '只看两路相机，用基座系的末端增量、步长和夹爪控件。' +
-    '若画面有光轴深度，请先在同一相机里分别悬停或单击积木顶面和夹爪指尖，读取毫米值，再决定怎么移动。' +
-    '可以切换深度图。不要重置、切换应用、查看源码或调用接口。' +
+    '只看两路相机，用基座系的末端增量、步长和夹爪控件。';
+  const blockLimit =
+    '不要重置、切换应用、查看源码或调用接口。' +
     '从首次操控机械臂或夹爪起，最多 4 分钟。完成或超时就停，报告是否夹起及松手后积木的位置。';
+  const denseCue = '请按各图的毫米色条（近黄远深蓝）比较同一相机中目标和指尖的远近。光轴深度不能直接当作竖直距离。';
 
-  function single({ sceneId, instruction, controls }, { axisMode, frame, depth, trial }) {
-    if (trial && sceneId === 'block' && !axisMode && controls.ee && frame === 'world' && depth !== 'xyz')
-      return blockTrial;
+  // Keep the prompt identical across the two conditions in each comparison.
+  const blockAC = blockTask + '外部相机固定，腕相机随夹爪移动。若有伪彩深度图，' + denseCue + blockLimit;
+  const blockTrial = blockTask +
+    '若画面有光轴深度，请先在同一相机里分别悬停或单击积木顶面和夹爪指尖，读取毫米值，再决定怎么移动。' +
+    '可以切换深度图。' + blockLimit;
+
+  function single({ sceneId, instruction, controls }, { axisMode, frame, depth, trial, compare }) {
+    if (trial && sceneId === 'block' && !axisMode && controls.ee && frame === 'world') {
+      if (depth === 'dense' || (compare === 'ac' && depth === 'off')) return blockAC;
+      if (depth !== 'xyz') return blockTrial;
+    }
 
     const lines = ['请实际操作当前单臂仿真，' + instruction + '。'];
     if (axisMode || controls.ee) {
@@ -27,7 +35,9 @@
     } else {
       lines.push('当前仅显示夹爪控件，请先让我展开末端增量或关节角面板再操作。');
     }
-    if (depth === 'z' || depth === 'xyz') {
+    if (depth === 'dense') {
+      lines.push('查看伪彩深度图时，' + denseCue);
+    } else if (depth === 'z' || depth === 'xyz') {
       lines.push('在同一相机画面悬停或单击目标表面和指尖，读取光轴深度（毫米），可切换深度图。光轴深度不能直接当作下降距离。');
       if (depth === 'xyz')
         lines.push('ΔXYZ 是所指表面相对夹爪中心的位移，沿基座系各轴表示，单位为毫米。');
@@ -93,5 +103,5 @@
     });
   }
 
-  window.SkydivePrompt = { single, blockTrial, bind, write };
+  window.SkydivePrompt = { single, blockTrial, blockAC, bind, write };
 })();
