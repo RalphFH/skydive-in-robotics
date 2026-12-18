@@ -89,23 +89,12 @@ for (const { id, instruction } of window.SkydiveTasks) {
   const state = { ...block, sceneId: id, instruction };
   for (const options of [paired, mode, { ...mode, axisMode: true, frame: 'tool' }]) {
     const original = single(state, { ...options, depth: 'dense' });
-    const height = single(state, { ...options, depth: 'height' });
-    const cue = height.split('\n').find(line => line.includes('height maps'));
-    assert.ok(cue);
-    assert.match(cue, /heights above the table/);
-    assert.match(cue, /Both maps use the same fixed 0–250 mm scale/);
-    assert.match(cue, /Dark blue marks table level \(0 mm\) or lower\. Yellow marks 250 mm or higher/);
-    assert.match(cue, /Do not use height as a step size/);
-    assert.doesNotMatch(cue, /depth|near|far|camera axis|ΔXYZ|123\.456/i);
+    assert.match(original, /depth maps/);
     assert.doesNotMatch(original, /height maps/);
     if (options.trial) {
       assert.equal(original, single(state, { ...options, depth: 'off' }));
-      assert.equal(height, single(state, { ...options, depth: 'height', compare: null }));
-      assert.match(height, /4 minutes from the first arm or gripper command/);
-      assert.equal(height.replace(/If height maps are visible,.*/, ''), original.replace(/If depth maps are visible,.*/, ''));
-    } else {
-      assert.equal(height.replace(/On the height maps,.*/, ''), original.replace(/On the depth maps,.*/, ''));
+      assert.match(original, /4 minutes from the first arm or gripper command/);
     }
   }
 }
-console.log('PASS controls, frame, legacy probes, RGB, RGB + Depth and RGB + Height prompts for five tasks');
+console.log('PASS controls, frame, legacy probes, RGB and RGB + Depth prompts for five tasks');

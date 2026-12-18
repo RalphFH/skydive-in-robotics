@@ -90,7 +90,6 @@ img { display: block; width: 100%; height: auto; }
 .viewer .switch { margin: 22px auto 0; width: min(300px, 100%); }
 .viewer p { margin-top: 11px; color: #6e6e73; font-size: 13px; line-height: 1.4; }
 .options { grid-area: options; display: grid; align-content: start; gap: 34px; }
-.options .switch { grid-template-columns: .65fr 1fr 1.08fr; }
 #mapNote:not(:empty) { margin-top: 12px; color: #6e6e73; font-size: 13px; line-height: 1.45; }
 fieldset { min-width: 0; border: 0; padding: 0; }
 legend, summary { font-size: 19px; font-weight: 600; letter-spacing: -.025em; }

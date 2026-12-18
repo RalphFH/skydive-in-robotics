@@ -40,10 +40,15 @@
   const params = new URLSearchParams(location.search);
   const trial = params.get('trial') === '1';
   // Older bookmarks used a letter pair for the depth comparison.
+  // Old height bookmarks open as RGB with both cameras still locked.
+  if (params.get('depth') === 'height') {
+    params.set('depth', 'off');
+    if (trial && !params.has('compare')) params.set('compare', 'depth');
+  }
   const comparison = params.get('compare');
   const compare = comparison === 'ac' ? 'depth' : comparison;
   const cameraTrial = trial && compare === 'camera';
-  const showsMap = mode => mode === 'dense' || mode === 'height';
+  const showsMap = mode => mode === 'dense';
   const fixedCameras = trial && (cameraTrial || showsMap(params.get('depth')) ||
     (compare === 'depth' && (params.get('depth') || 'off') === 'off'));
   const pairedTrial = fixedCameras && (compare === 'depth' || cameraTrial);
@@ -133,16 +138,9 @@
     el.style.setProperty('--value', ((x - el.min) / (el.max - el.min)) * 100 + '%');
   }
   const focusTask = $('#focusTask');
-  let camera = 'wide';
   for (const task of window.SkydiveTasks) focusTask.add(new Option(task.title, task.id));
   function render(s) {
     if (!state || s.sceneId !== state.sceneId) {
-      // Apply the same ring framing across observations, including in-place
-      // task changes. Camera study keeps its explicitly selected preset.
-      if (pairedTrial && !cameraTrial && view) {
-        camera = s.sceneId === 'ring' ? 'front' : 'wide';
-        view.setFixedView(camera);
-      }
       focusTask.value = s.sceneId;
       $('#sceneTitle').textContent = s.sceneTitle;
       $('#instruction').textContent = s.instruction;
@@ -498,7 +496,7 @@
   const depthMode = $('#depthMode');
   const depthHome = depthMode.parentElement;
   const depthHint = depthMode.title;
-  let fixedPreset;
+  let fixedPreset, camera = 'front';
   if (cameraTrial) {
     fixedPreset = document.createElement('select');
     fixedPreset.id = 'fixedPreset';
@@ -675,7 +673,6 @@
     ...(compare === 'depth' && document.body.classList.contains('paired')
       ? { compare, observation: depthMode.selectedOptions[0].textContent } : {}),
     ...(depthMode.value === 'dense' ? { depthRangesMm: view.depthRanges } : {}),
-    ...(depthMode.value === 'height' ? { heightRangeMm: view.heightRange, heightReference: 'table' } : {}),
     translationMm: transStep.value, rotationDeg: rotStep.value,
   }), () => {
     endAttempt();

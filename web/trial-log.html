@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Trial log · Skydive</title>
   <link rel="stylesheet" href="src/typography.css" />
-  <link rel="stylesheet" href="src/trial-sheet.css?v=2" />
+  <link rel="stylesheet" href="src/trial-sheet.css?v=3" />
 </head>
 <body>
 <main>
@@ -29,7 +29,6 @@
   <div class="summary" aria-live="polite">
     <p><strong>RGB</strong><span id="summary-rgb"></span></p>
     <p><strong>RGB + Depth</strong><span id="summary-rgbd"></span></p>
-    <p><strong>RGB + Height</strong><span id="summary-rgbh"></span></p>
   </div>
   <details>
     <summary>How to score a trial</summary>
@@ -37,12 +36,12 @@
     <p id="placement"></p>
     <p>After release and retreat, the object and its destination must stay stable for two seconds. For “Task complete”, select “Placed”. For “Task failed”, select “Fell off table”. In either case, divide durationMs in the JSON log by 1,000 for time in seconds.</p>
     <p>For “Time limit reached”, select “Timed out” and enter 240 seconds. The timer starts with the first valid command. Leave time blank if no command was sent.</p>
-    <p>Each set of three rows includes every observation once. The default order cycles through all six possible sequences.</p>
+    <p>Each pair includes RGB and RGB + Depth. The first mode alternates between pairs.</p>
     <p>Choose “Invalid start” if the view was blocked, another app took control, or the prompt never arrived. Blank outcomes and invalid starts are excluded. Choose “No action” if Skydive had control but did nothing. This counts as a failure on both measures. Each score shows successes out of trials with a known result for that measure.</p>
   </details>
   <footer>Entries stay in this tab. Export each task separately before refreshing or closing it.</footer>
 </main>
 <script src="src/tasks.js"></script>
-<script src="src/trial-sheet.js?v=4"></script>
+<script src="src/trial-sheet.js?v=5"></script>
 </body>
 </html>

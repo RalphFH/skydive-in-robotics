@@ -393,7 +393,7 @@
     });
     let objects = table.changeScene(config);
     const arm = robot(scene);
-    let preset = FixedViews.wide;
+    let preset = FixedViews.front;
     const orbit = new T.PerspectiveCamera(preset.verticalFovDeg, 1, 0.015, 18);
     const wrist = new T.PerspectiveCamera(84, 1, 0.004, 10);
     const depth = makeDepth(renderer, scene, orbit, [canvas, secondary]);
@@ -589,7 +589,6 @@
       },
       observe,
       get depthRanges() { return { ...depth.ranges }; },
-      heightRange: depth.heightRange,
       setDepth(mode) {
         depth.reset(mode);
         dirty = true;

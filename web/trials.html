@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Choose a task · Skydive</title>
   <link rel="stylesheet" href="src/typography.css" />
-  <link rel="stylesheet" href="src/trials.css?v=picker3" />
+  <link rel="stylesheet" href="src/trials.css?v=picker4" />
 </head>
 <body>
 <main>
@@ -31,7 +31,7 @@
       </button>
     </div>
     <fieldset class="switch" aria-label="First camera">
-      <label><input type="radio" name="first" value="fixed" checked /><span>Fixed camera</span></label>
+      <label><input type="radio" name="first" value="fixed" checked /><span>Front camera</span></label>
       <label><input type="radio" name="first" value="wrist" /><span>Wrist camera</span></label>
     </fieldset>
     <p>Focus shows both cameras, with your selection on top.</p>
@@ -43,7 +43,6 @@
         <legend>Observation</legend>
         <label><input type="radio" name="depth" value="off" checked /><span>RGB</span></label>
         <label><input type="radio" name="depth" value="dense" /><span>RGB + Depth</span></label>
-        <label><input type="radio" name="depth" value="height" /><span>RGB + Height</span></label>
       </fieldset>
       <p id="mapNote" aria-live="polite"></p>
     </div>
@@ -54,7 +53,7 @@
   <details>
     <summary>How to run a trial</summary>
     <ol>
-      <li>Choose a task and keep the same camera order across RGB, RGB + Depth and RGB + Height. Both views are locked in Focus. The wrist camera follows the gripper.</li>
+      <li>Choose a task and keep the same camera order for RGB and RGB + Depth. The front camera is fixed. The wrist camera follows the gripper.</li>
       <li>Enter Focus and select Copy Instrument at the top left to copy the Skydive prompt. Select Record and share the simulation tab. When you see Waiting, send the prompt to a new Skydive session.</li>
       <li>The first valid arm or gripper command starts the recording and the four-minute timer. After the gripper lifts the object, releases it at the goal and moves away, the simulation checks for two seconds of stability.</li>
       <li>Recording stops automatically on success, when the object or its destination falls off the table, or when time runs out. End the Skydive session separately and select Download once to save the MP4 and JSON log together.</li>
@@ -64,6 +63,6 @@
   </details>
 </main>
 <script src="src/tasks.js"></script>
-<script src="src/trials.js?v=3"></script>
+<script src="src/trials.js?v=4"></script>
 </body>
 </html>

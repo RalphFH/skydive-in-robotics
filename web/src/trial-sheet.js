@@ -5,14 +5,10 @@
   const picker = byId('task');
   const tbody = byId('rows');
   const headings = [...document.querySelectorAll('th')].map(th => th.textContent);
-  const labels = { rgb: 'RGB', rgbd: 'RGB + Depth', rgbh: 'RGB + Height' };
+  const labels = { rgb: 'RGB', rgbd: 'RGB + Depth' };
   const observations = Object.values(labels);
-  const { rgb, rgbd, rgbh } = labels;
-  // Each mode occupies each position once per three sets. Reverse the cycle halfway through.
-  const order = [
-    rgb, rgbd, rgbh,   rgbd, rgbh, rgb,   rgbh, rgb, rgbd,
-    rgb, rgbh, rgbd,   rgbh, rgbd, rgb,   rgbd, rgb, rgbh,
-  ];
+  // Reverse the order in alternating pairs.
+  const order = [labels.rgb, labels.rgbd, labels.rgbd, labels.rgb];
   const yesNo = ['—', 'Yes', 'No', 'Unsure'];
   const incomplete = ['Not placed', 'Fell off table', 'Timed out'];
   const fields = [

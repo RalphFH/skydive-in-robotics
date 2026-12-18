@@ -24,23 +24,22 @@
     const depth = $('input[name=depth]:checked').value;
     const setup = { task: task.id, first, depth };
     const prefix = 'assets/previews/' + task.id + '-' + first;
-    const mapName = depth === 'height' ? 'Height' : 'Depth';
-    const map = prefix + '-' + mapName.toLowerCase() + '.webp';
+    const map = prefix + '-depth.webp';
     const rgb = prefix + '-rgb.webp';
     if (depth === 'off') showMap = false;
 
     $('#title').textContent = task.title;
     $('#goal').textContent = task.instruction + '.';
     $('#preview').src = showMap ? map : rgb;
-    $('#preview').alt = task.title + ', ' + first + ' camera ' + (showMap ? mapName.toLowerCase() + ' map' : 'preview');
+    $('#preview').alt = task.title + ', ' + (first === 'fixed' ? 'front' : 'wrist') + ' camera ' +
+      (showMap ? 'depth map' : 'preview');
     swap.hidden = depth === 'off';
-    $('#mapNote').textContent = swap.hidden ? '' : depth === 'height'
-      ? 'Both cameras show height above the table, from dark blue at 0 mm to yellow at 250 mm.'
-      : 'Yellow is near and dark blue is far. Each camera has its own depth scale.';
+    $('#mapNote').textContent = swap.hidden ? '' :
+      'Yellow is near and dark blue is far. Each camera has its own depth scale.';
     if (!swap.hidden) {
       $('#inset').src = showMap ? rgb : map;
-      swap.querySelector('span').textContent = showMap ? 'RGB' : mapName;
-      swap.title = showMap ? 'Enlarge RGB preview' : 'Enlarge ' + mapName.toLowerCase() + ' map';
+      swap.querySelector('span').textContent = showMap ? 'RGB' : 'Depth';
+      swap.title = showMap ? 'Enlarge RGB preview' : 'Enlarge depth map';
       swap.setAttribute('aria-label', swap.title);
     }
 

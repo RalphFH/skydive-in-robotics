@@ -13,11 +13,7 @@
   const denseCue =
     'compare the target and fingertips within the same view using each map’s millimeter scale. ' +
     'Yellow is near and dark blue is far. ' + depthAxis;
-  const heightCue =
-    'compare the target and fingertip heights above the table. Both maps use the same fixed 0–250 mm scale. ' +
-    'Dark blue marks table level (0 mm) or lower. Yellow marks 250 mm or higher. Do not use height as a step size.';
-
-  // RGB and RGB + Depth share one cue. Only that cue changes for RGB + Height.
+  // RGB and RGB + Depth share one cue.
   const cameras = 'The external camera is fixed. The wrist camera moves with the gripper. ';
   const blockTrial = [
     blockTask,
@@ -33,9 +29,7 @@
     ring: 'Report whether you lifted the ring and whether it stayed around the peg after release.',
   };
   function pairedPrompt(sceneId, instruction, depth) {
-    const views = depth === 'rgb-only' ? cameras.trim() : cameras + (depth === 'height'
-      ? 'If height maps are visible, ' + heightCue
-      : 'If depth maps are visible, ' + denseCue);
+    const views = depth === 'rgb-only' ? cameras.trim() : cameras + 'If depth maps are visible, ' + denseCue;
     if (sceneId === 'block') return [blockTask, views, limits, blockLimit].join('\n');
     const task = 'Operate the single-arm simulator. ' + instruction + '. ' +
       'Grasp and lift the object, release it at the target, then raise the gripper. ' + trialControls;
@@ -47,7 +41,7 @@
   function single({ sceneId, instruction, controls }, { axisMode, frame, depth, trial, compare }) {
     if (trial && !axisMode && controls.ee && frame === 'world') {
       if (compare === 'camera') return pairedPrompt(sceneId, instruction, 'rgb-only');
-      if (depth === 'height' || (compare === 'depth' && (depth === 'off' || depth === 'dense')))
+      if (compare === 'depth' && (depth === 'off' || depth === 'dense'))
         return pairedPrompt(sceneId, instruction, depth);
       if (sceneId === 'block' && depth !== 'xyz') return depth === 'dense' ? pairedBlock : blockTrial;
     }
@@ -65,9 +59,7 @@
     } else {
       lines.push('Only the gripper controls are visible. Ask me to show the end effector or joint controls before starting.');
     }
-    if (depth === 'height') {
-      lines.push('On the height maps, ' + heightCue);
-    } else if (depth === 'dense') {
+    if (depth === 'dense') {
       lines.push('On the depth maps, ' + denseCue);
     } else if (depth === 'z' || depth === 'xyz') {
       lines.push('Hover over or click the target and fingertips in the same view to read depth in millimeters. ' +
