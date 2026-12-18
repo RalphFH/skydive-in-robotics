@@ -415,9 +415,12 @@
   $('#openGrip').onclick = () => command(() => manual.setGripper(80));
   $('#closeGrip').onclick = () => command(() => manual.setGripper(0));
   $('#gripper').oninput = (e) => command(() => manual.setGripper(Number(e.target.value)));
-  $('#reset').onclick = () => {
+  const resetScene = $('#reset');
+  const resetHome = resetScene.parentElement;
+  resetScene.onclick = () => {
+    $('#toast').hidden = true;
     api.reset();
-    swap(false);
+    swap(compact && swapped);
     showGrid(false);
   };
   function swap(on) {
@@ -506,8 +509,11 @@
     syncCameras();
     if (compact && !axisMode) $('#buttons').append(posePanel);
     else if (posePanel.parentNode !== $('.lower-deck')) $('.lower-deck').append(posePanel);
-    if (compact) focusActions.append(recordTrial, copySkydive);
-    else $('.scene-header').append(copySkydive, recordTrial);
+    if (compact) focusActions.append(recordTrial, copySkydive, resetScene);
+    else {
+      $('.scene-header').append(copySkydive, recordTrial);
+      resetHome.append(resetScene);
+    }
     copySkydive.querySelector('.prompt-name').textContent = compact ? ' Instrument' : ' prompt';
     copySkydive.setAttribute('aria-label', compact ? 'Copy Instrument' : 'Copy Skydive prompt');
     focusActions.hidden = !compact;

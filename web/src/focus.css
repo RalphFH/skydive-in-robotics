@@ -480,6 +480,7 @@
   box-shadow: 0 1px 3px #0000000d, 0 2px 8px #00000006;
 }
 #focusActions #exitFocus,
+#focusActions #reset,
 #focusActions #recordTrial[data-mode="idle"] {
   color: #1d1d1f;
   background: white;
@@ -487,7 +488,10 @@
 }
 #focusActions #exitFocus { width: var(--action-size); }
 #focusActions #exitFocus svg { width: 20px; height: 20px; stroke-width: 2.3; }
+#focusActions #reset { padding-inline: 16px; }
+#focusActions #reset svg { width: 16px; height: 16px; }
 #focusActions #exitFocus:hover,
+#focusActions #reset:hover,
 #focusActions #recordTrial[data-mode="idle"]:hover { background: #e8e8ed; }
 #focusActions #recordTrial { width: 114px; }
 #focusActions #copySkydive {
@@ -498,9 +502,16 @@
   color: white;
 }
 #focusActions #copySkydive:hover { background: #0077ed; }
-@media (max-width: 385px) {
+@media (max-width: 500px) {
   #focusActions { gap: 6px; }
   #focusActions button { font-size: 13px; }
   #focusActions #recordTrial { width: 100px; padding-inline: 4px; }
   #focusActions #copySkydive { padding-inline: 12px; gap: 5px; }
+  #focusActions #reset { padding-inline: 12px; gap: 5px; }
+}
+@media (max-width: 425px) {
+  #focusActions #reset { width: var(--action-size); padding: 0; font-size: 0; gap: 0; }
+}
+@media (max-width: 375px) {
+  #focusActions #copySkydive .prompt-name { display: none; }
 }
