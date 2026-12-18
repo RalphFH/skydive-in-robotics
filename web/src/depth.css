@@ -89,7 +89,7 @@ body:not(.focus-mode) .viewport .depth-info {
    The header is outside the image, including on the wrist camera. */
 .dense-map, .dense-legend { display: none; }
 .fixed-cameras :is(#mainView, #wristView, .dense-map) { object-fit: contain; }
-.fixed-cameras #depthMode { cursor: default; }
+#depthMode:disabled { cursor: default; }
 .focus-mode.paired {
   --gap: clamp(12px, 2.3dvh, 28px);
   --pad: clamp(16px, 1.5vw, 24px);

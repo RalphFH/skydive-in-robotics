@@ -471,7 +471,8 @@
   padding: var(--gap) 0 0 var(--gap);
   gap: 10px;
 }
-#focusActions button {
+#focusActions button,
+#focusActions #depthMode {
   height: var(--action-size);
   border-radius: 99px;
   font-size: 14px;
@@ -481,18 +482,29 @@
 }
 #focusActions #exitFocus,
 #focusActions #reset,
+#focusActions #depthMode,
 #focusActions #recordTrial[data-mode="idle"] {
   color: #1d1d1f;
-  background: white;
+  background-color: white;
   border: 1px solid #00000010;
 }
+#focusActions #depthMode {
+  appearance: none;
+  max-width: none;
+  margin: 0;
+  padding: 0 38px 0 16px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%236e6e73' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 13px center;
+}
+#focusActions #depthMode:focus-visible { outline: 2px solid #438aff; outline-offset: 3px; }
+#focusActions #depthMode:disabled { color: #6e6e73; }
 #focusActions #exitFocus { width: var(--action-size); }
 #focusActions #exitFocus svg { width: 20px; height: 20px; stroke-width: 2.3; }
 #focusActions #reset { padding-inline: 16px; }
 #focusActions #reset svg { width: 16px; height: 16px; }
 #focusActions #exitFocus:hover,
 #focusActions #reset:hover,
-#focusActions #recordTrial[data-mode="idle"]:hover { background: #e8e8ed; }
+#focusActions #depthMode:enabled:hover,
+#focusActions #recordTrial[data-mode="idle"]:hover { background-color: #e8e8ed; }
 #focusActions #recordTrial { width: 114px; }
 #focusActions #copySkydive {
   padding-inline: 18px;
@@ -502,12 +514,17 @@
   color: white;
 }
 #focusActions #copySkydive:hover { background: #0077ed; }
-@media (max-width: 500px) {
+@media (max-width: 700px) {
   #focusActions { gap: 6px; }
-  #focusActions button { font-size: 13px; }
+  #focusActions button, #focusActions #depthMode { font-size: 13px; }
   #focusActions #recordTrial { width: 100px; padding-inline: 4px; }
   #focusActions #copySkydive { padding-inline: 12px; gap: 5px; }
   #focusActions #reset { padding-inline: 12px; gap: 5px; }
+}
+@media (max-width: 620px) {
+  .focus-mode { --focus-room: calc(100dvh - var(--gap) - 2 * var(--action-size) - 6px); }
+  #focusActions { display: grid; grid-template-columns: repeat(4, auto); }
+  #focusActions #depthMode { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 425px) {
   #focusActions #reset { width: var(--action-size); padding: 0; font-size: 0; gap: 0; }

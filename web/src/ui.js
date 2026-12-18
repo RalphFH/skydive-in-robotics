@@ -484,6 +484,9 @@
   const focusActions = $('#focusActions');
   const exitFocus = $('#exitFocus');
   const copySkydive = $('#copySkydive');
+  const depthMode = $('#depthMode');
+  const depthHome = depthMode.parentElement;
+  const depthHint = depthMode.title;
   const posePanel = $('.pose');
   const focusTip = $('#focusTip');
   let tipDismissed = false;
@@ -509,11 +512,13 @@
     syncCameras();
     if (compact && !axisMode) $('#buttons').append(posePanel);
     else if (posePanel.parentNode !== $('.lower-deck')) $('.lower-deck').append(posePanel);
-    if (compact) focusActions.append(recordTrial, copySkydive, resetScene);
+    if (compact) focusActions.append(recordTrial, copySkydive, resetScene, depthMode);
     else {
       $('.scene-header').append(copySkydive, recordTrial);
       resetHome.append(resetScene);
+      depthHome.prepend(depthMode);
     }
+    syncObservationControl(recordTrial.dataset.mode);
     copySkydive.querySelector('.prompt-name').textContent = compact ? ' Instrument' : ' prompt';
     copySkydive.setAttribute('aria-label', compact ? 'Copy Instrument' : 'Copy Skydive prompt');
     focusActions.hidden = !compact;
@@ -546,7 +551,7 @@
       !event.repeat &&
       !$('dialog[open]') &&
       !focusActions.hidden &&
-      !event.target.matches('input[type="text"], textarea') &&
+      !event.target.matches('input[type="text"], textarea, select') &&
       !document.fullscreenElement
     ) {
       exitFocus.click();
@@ -554,25 +559,46 @@
   });
   const scene = params.get('task');
   if (api.listScenes().some((s) => s.id === scene)) api.selectScene(scene);
-  const depthMode = $('#depthMode');
-  if (['z', 'xyz', 'dense', 'height'].includes(params.get('depth'))) depthMode.value = params.get('depth');
   if (fixedCameras) {
     document.body.classList.add('fixed-cameras');
-    depthMode.disabled = true;
-    depthMode.title = 'Camera views are locked for this trial.';
+    // Fixed-camera comparisons never expose the legacy point probes.
+    for (const option of depthMode.querySelectorAll('[value="z"], [value="xyz"]')) option.remove();
     for (const id of ['#swap', '#grid', '#recenter']) $(id).hidden = true;
   }
+  const initialMode = (pairedTrial && history.state?.observation) || params.get('depth');
+  if ([...depthMode.options].some(o => o.value === initialMode)) depthMode.value = initialMode;
+  function syncObservationControl(mode) {
+    depthMode.disabled = compact ? mode !== 'idle' : fixedCameras;
+    depthMode.title = !compact ? depthHint : depthMode.disabled
+      ? 'Observation is locked until recording ends.' : 'Change observation without resetting the scene';
+  }
+  let observation;
   function applyDepth() {
-    const dense = showsMap(depthMode.value);
+    observation = depthMode.value;
+    const dense = showsMap(observation);
     document.body.classList.toggle('dense', dense);
-    document.body.classList.toggle('paired', dense || (compare === 'depth' && depthMode.value === 'off'));
-    view.setDepth(depthMode.value);
+    document.body.classList.toggle('paired', dense || ((fixedCameras || compare === 'depth') && observation === 'off'));
+    view.setDepth(observation);
   }
   depthMode.onchange = () => {
+    if (depthMode.disabled || !depthMode.value) {
+      depthMode.value = observation;
+      return;
+    }
     SkydiveRecorder.event('depth-mode', { depth: depthMode.value });
     applyDepth();
     depthMode.blur();
     syncCameras();
+    if (pairedTrial) {
+      // Local files cannot reliably rewrite the query string. Keep the
+      // current entry's selection across reloads without reloading MuJoCo.
+      if (location.protocol === 'file:') history.replaceState({ ...history.state, observation }, '');
+      else {
+        const url = new URL(location.href);
+        url.searchParams.set('depth', observation);
+        history.replaceState(history.state, '', url);
+      }
+    }
   };
   applyDepth();
   const recordTrial = SkydiveRecorder.bind(copySkydive, api.getState, () => ({
@@ -588,11 +614,15 @@
     inputs.stop();
     gizmo.stop();
     manual.stop();
-  });
+  }, syncObservationControl);
   syncLayout();
 
   SkydivePrompt.bind(copySkydive, () => SkydivePrompt.single(state, {
-    axisMode, frame, depth: depthMode.value, trial, compare,
+    axisMode, frame, depth: observation,
+    // Older bookmarks can start with movable cameras. Changing the map
+    // alone must not cause the prompt to claim that those views are fixed.
+    trial: trial && (fixedCameras || !showsMap(observation)),
+    compare: fixedCameras ? 'depth' : compare,
   }));
 
   async function copy(text) {

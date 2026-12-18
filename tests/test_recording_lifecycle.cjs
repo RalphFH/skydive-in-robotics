@@ -69,12 +69,15 @@ for (const file of ['trial-log', 'recording'])
 
 const recorder = page.SkydiveRecorder;
 const read = () => ({ sceneId: 'block', jointsDeg: [0], gripperMm: 80 });
-const button = recorder.bind(element(), read, () => ({ arms, depth: 'z' }), () => controlStops++);
+const modes = [];
+const button = recorder.bind(element(), read, () => ({ arms, depth: 'z' }),
+  () => controlStops++, mode => modes.push(mode));
 const label = () => button.querySelector('span').textContent;
 assert.equal(label(), 'Record');
 async function arm() {
   assert.equal(recorder.outcome('success'), false);
   button.onclick();
+  assert.equal(modes.at(-1), 'busy');
   assert.equal(recorder.outcome('success'), false); // Still selecting a tab.
   await settle();
   assert.equal(recorder.outcome('success'), false); // Waiting for the first command.
@@ -82,6 +85,7 @@ async function arm() {
   assert.equal(timer, undefined);
   assert.equal(recorder.active, true);
   assert.equal(button.dataset.mode, 'armed');
+  assert.equal(modes.at(-1), 'armed');
   assert.equal(label(), 'Waiting');
   assert.equal(track.readyState, 'live');
 }
@@ -89,6 +93,7 @@ async function result(video) {
   await settle();
   assert.equal(recorder.active, false);
   assert.equal(button.dataset.mode, 'idle');
+  assert.equal(modes.at(-1), 'idle');
   assert.equal(label(), 'Record');
   assert.equal(track.readyState, 'ended');
   assert.deepEqual(downloads.map(b => b.type), video ? ['video/webm', 'application/json'] : ['application/json']);
@@ -122,6 +127,7 @@ async function result(video) {
   button.onclick();
   assert.equal(recorder.outcome('success'), false); // Manual stop already requested.
   const out = await result(true);
+  assert.deepEqual(modes, ['idle', 'busy', 'armed', 'live', 'busy', 'idle']);
   assert.equal(out.reason, 'manual');
   assert.equal(out.waitMs, 4500);
   assert.equal(out.durationMs, 700);

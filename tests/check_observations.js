@@ -9,7 +9,11 @@
   const dense = mode === 'dense' || height;
   check(dense || mode === 'off', 'Unexpected observation mode');
   check(document.body.classList.contains('fixed-cameras'), 'Expected a fixed-camera trial');
-  check($('#depthMode').disabled && $('#swap').hidden, 'Observation controls still enabled');
+  const selector = $('#focusActions #depthMode');
+  check(selector?.clientWidth && !selector.disabled, 'Observation selector unavailable before recording');
+  check(Array.from(selector.options, option => option.value).join(',') === 'off,dense,height',
+    'Expected only the three comparison modes');
+  check($('#swap').hidden && $('#recenter').hidden, 'Camera controls still enabled');
   const wristFirst = new URLSearchParams(location.search).get('first') === 'wrist';
   const [main, wrist] = wristFirst ? [$('#wristView'), $('#mainView')] : [$('#mainView'), $('#wristView')];
   check($('#mainLabel').textContent === (wristFirst ? 'Wrist camera' : 'Fixed camera'), 'Wrong camera order');

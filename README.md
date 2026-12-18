@@ -57,9 +57,9 @@ All three modes use a fixed external camera and a wrist camera that follows the 
 
 三种模式都固定外部相机，腕相机随夹爪移动。**RGB + Depth** 显示各相机的光轴深度，**RGB + Height** 在对应像素上显示可见表面相对桌面的高度，两路共用 **0–250 mm** 色标。RGB-D 接口仍返回光轴深度。
 
-Use **Reset** next to **Copy Instrument** to repeat a trial in Focus with the same task, observation and camera order. Success, a fall or a timeout stops recording and leaves the scene in place. Save your files and close the results before resetting. To change tasks, select the back arrow or press Esc. In the manual simulator, leaving Focus keeps the simulation running.
+In Focus, use the menu beside **Reset** to change the observation without moving the robot or cameras. Select **Copy Instrument** again for the new mode. The menu locks when you select **Record** and unlocks when recording ends. Save your files, close the results and select **Reset** to repeat the task with the current settings. Use the back arrow or Esc to change tasks.
 
-Focus 左上角的 **Reset** 在 **Copy Instrument** 右侧。成功、掉落或超时只会停录，场景保留。下载文件并关闭结果窗口后，点击 **Reset** 即可用相同的任务、观测模式和相机顺序重试。要换任务，点击返回箭头或按 Esc。普通手动仿真退出 Focus 时保留现场。
+在 Focus 左上角用 **Reset** 右侧的下拉菜单切换观测模式，机械臂和相机保持原位。切换后重新点击 **Copy Instrument** 复制指令。从点击 **Record** 到停录期间，菜单会锁定。下载文件并关闭结果窗口后，点击 **Reset** 即可用当前设置重试。要换任务，点击返回箭头或按 Esc。
 
 ### Single-arm prompt for Skydive · 单臂测试指令模板
 

@@ -1,7 +1,7 @@
 // A recording is always opt-in, local and silent. No queries to the desktop app.
 (() => {
   'use strict';
-  let current, button, getState, settings, captureToken, onAutoStop;
+  let current, button, getState, settings, captureToken, onAutoStop, onModeChange;
   const limitMs = 4 * 60 * 1000;
   const outcomes = new Set(['success', 'item-fell', 'target-fell']);
   const elapsed = run => Math.round(performance.now() - run.armed);
@@ -14,11 +14,13 @@
   const leave = e => { e.preventDefault(); e.returnValue = true; };
 
   function label(text, title, mode = 'idle') {
+    const changed = button.dataset.mode !== mode;
     button.dataset.mode = mode;
     button.title = title;
     button.setAttribute('aria-label', title);
     button.querySelector('span').textContent = text;
     button.disabled = mode === 'busy';
+    if (changed) onModeChange?.(mode);
   }
   function ready() {
     label('Record', 'Record this simulator tab without audio');
@@ -274,10 +276,11 @@
     }
   }
 
-  function bind(anchor, readState, readSettings, stopControls) {
+  function bind(anchor, readState, readSettings, stopControls, modeChanged) {
     getState = readState;
     settings = readSettings;
     onAutoStop = stopControls;
+    onModeChange = modeChanged;
     button = document.createElement('button');
     button.type = 'button';
     button.id = 'recordTrial';
