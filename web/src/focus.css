@@ -527,7 +527,7 @@
   .focus-mode { --focus-room: calc(100dvh - var(--gap) - 2 * var(--action-size) - 6px); }
   #focusActions { display: grid; grid-template-columns: repeat(4, auto); }
   #focusActions #focusTask { grid-column: 1 / 3; }
-  #focusActions #depthMode { grid-column: 3 / -1; justify-self: start; }
+  #focusActions :is(#depthMode, #fixedPreset) { grid-column: 3 / -1; justify-self: start; }
 }
 @media (max-width: 425px) {
   #focusActions #reset { width: var(--action-size); padding: 0; font-size: 0; gap: 0; }

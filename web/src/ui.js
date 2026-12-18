@@ -42,11 +42,12 @@
   // Older bookmarks used a letter pair for the depth comparison.
   const comparison = params.get('compare');
   const compare = comparison === 'ac' ? 'depth' : comparison;
+  const cameraTrial = trial && compare === 'camera';
   const showsMap = mode => mode === 'dense' || mode === 'height';
-  const fixedCameras = trial && (showsMap(params.get('depth')) ||
+  const fixedCameras = trial && (cameraTrial || showsMap(params.get('depth')) ||
     (compare === 'depth' && (params.get('depth') || 'off') === 'off'));
-  const pairedTrial = fixedCameras && compare === 'depth';
-  const wristFirst = pairedTrial && params.get('first') === 'wrist';
+  const pairedTrial = fixedCameras && (compare === 'depth' || cameraTrial);
+  const wristFirst = pairedTrial && !cameraTrial && params.get('first') === 'wrist';
   const icon = (name) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
   document.querySelectorAll('[data-icon]').forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
   const rad = Math.PI / 180;
@@ -169,10 +170,10 @@
     range($('#gripper'), s.gripperMm);
     $('#width').innerHTML = fmt(s.gripperMm, 0) + '<small>mm</small>';
   }
-  let api, view, manual, endAttempt;
+  let api, view, manual, endAttempt, readGrasp, freshStart;
   try {
     const mj = await loadPhysicsEngine();
-    ({ api, view, manual, endAttempt } = createSimulation(mj, render, () => {
+    ({ api, view, manual, endAttempt, readGrasp, freshStart } = createSimulation(mj, render, () => {
       inputs?.stop();
       gizmo?.stop();
     }, reason => {
@@ -490,6 +491,31 @@
   const depthMode = $('#depthMode');
   const depthHome = depthMode.parentElement;
   const depthHint = depthMode.title;
+  let fixedPreset, camera;
+  if (cameraTrial) {
+    fixedPreset = document.createElement('select');
+    fixedPreset.id = 'fixedPreset';
+    fixedPreset.setAttribute('aria-label', 'Fixed camera preset');
+    const locked = new Option('Fixed camera', '');
+    locked.hidden = true;
+    fixedPreset.add(locked);
+    for (const [key, preset] of Object.entries(FixedViews))
+      fixedPreset.add(new Option(preset.label, key));
+    const selected = history.state?.camera || params.get('camera');
+    camera = Object.hasOwn(FixedViews, selected) ? selected : 'wide';
+    fixedPreset.value = camera;
+    view.setFixedView(camera);
+    fixedPreset.onchange = () => {
+      fixedPreset.blur();
+      if (fixedPreset.disabled || !Object.hasOwn(FixedViews, fixedPreset.value)) {
+        fixedPreset.value = fixedPreset.disabled ? '' : camera;
+        return;
+      }
+      camera = fixedPreset.value;
+      view.setFixedView(camera);
+      saveTrialSelection();
+    };
+  }
   const posePanel = $('.pose');
   const focusTip = $('#focusTip');
   let tipDismissed = false;
@@ -515,7 +541,7 @@
     syncCameras();
     if (compact && !axisMode) $('#buttons').append(posePanel);
     else if (posePanel.parentNode !== $('.lower-deck')) $('.lower-deck').append(posePanel);
-    if (compact) focusActions.append(recordTrial, copySkydive, resetScene, focusTask, depthMode);
+    if (compact) focusActions.append(recordTrial, copySkydive, resetScene, focusTask, fixedPreset || depthMode);
     else {
       $('.scene-header').append(copySkydive, recordTrial);
       resetHome.append(resetScene);
@@ -533,7 +559,7 @@
   focusButton.onclick = enterFocus;
   $('#tryFocus').onclick = enterFocus;
   if (pairedTrial) {
-    exitFocus.title = 'Back to task selection (Esc)';
+    exitFocus.title = cameraTrial ? 'Back to camera study (Esc)' : 'Back to task selection (Esc)';
     exitFocus.setAttribute('aria-label', exitFocus.title);
   }
   exitFocus.onclick = () => {
@@ -542,6 +568,7 @@
       toast('Finish recording and save your files before leaving Focus.');
       return;
     }
+    if (cameraTrial) return location.replace('camera-study.html');
     const setup = new URLSearchParams({
       task: state.sceneId, depth: depthMode.value, first: wristFirst ? 'wrist' : 'fixed',
     });
@@ -560,7 +587,7 @@
       exitFocus.click();
     }
   });
-  const scene = (pairedTrial && history.state?.task) || params.get('task');
+  const scene = (pairedTrial && history.state?.task) || params.get('task') || (cameraTrial && 'ring');
   if (api.listScenes().some((s) => s.id === scene)) api.selectScene(scene);
   if (fixedCameras) {
     document.body.classList.add('fixed-cameras');
@@ -568,12 +595,18 @@
     for (const option of depthMode.querySelectorAll('[value="z"], [value="xyz"]')) option.remove();
     for (const id of ['#swap', '#grid', '#recenter']) $(id).hidden = true;
   }
-  const initialMode = (pairedTrial && history.state?.observation) || params.get('depth');
+  const initialMode = cameraTrial ? 'off' : (pairedTrial && history.state?.observation) || params.get('depth');
   if ([...depthMode.options].some(o => o.value === initialMode)) depthMode.value = initialMode;
   function syncTrialControls(mode) {
     focusTask.disabled = mode !== 'idle';
     focusTask.title = focusTask.disabled ? 'Task is locked until recording ends.' : 'Start a different task';
-    depthMode.disabled = compact ? mode !== 'idle' : fixedCameras;
+    if (cameraTrial) {
+      fixedPreset.disabled = mode !== 'idle';
+      // Keep the preset name and pitch out of the agent's recording.
+      fixedPreset.value = fixedPreset.disabled ? '' : camera;
+      fixedPreset.title = fixedPreset.disabled ? 'Camera locked until recording ends.' : 'Change the fixed view without resetting';
+    }
+    depthMode.disabled = cameraTrial || (compact ? mode !== 'idle' : fixedCameras);
     depthMode.title = !compact ? depthHint : depthMode.disabled
       ? 'Observation is locked until recording ends.' : 'Change observation without resetting the scene';
   }
@@ -584,11 +617,12 @@
     // selections in the current history entry so a reload restores them.
     const task = state.sceneId;
     if (location.protocol === 'file:') {
-      history.replaceState({ ...history.state, task, observation }, '');
+      history.replaceState({ ...history.state, task, observation, camera }, '');
     } else {
       const url = new URL(location.href);
       url.searchParams.set('task', task);
       url.searchParams.set('depth', observation);
+      if (cameraTrial) url.searchParams.set('camera', camera);
       history.replaceState(history.state, '', url);
     }
   }
@@ -626,6 +660,10 @@
   const recordTrial = SkydiveRecorder.bind(copySkydive, api.getState, () => ({
     arms: 1, frame, axisMode, compact, swapped, trial, fixedCameras,
     depth: depthMode.value, jointDeg: jointStep.value,
+    ...(cameraTrial ? {
+      compare, observation: 'RGB', camera, fixedView: FixedViews[camera], freshStart: freshStart(),
+      viewport: [innerWidth, innerHeight], fixedPixels: [$('#mainView').width, $('#mainView').height],
+    } : {}),
     ...(compare === 'depth' && document.body.classList.contains('paired')
       ? { compare, observation: depthMode.selectedOptions[0].textContent } : {}),
     ...(depthMode.value === 'dense' ? { depthRangesMm: view.depthRanges } : {}),
@@ -636,7 +674,7 @@
     inputs.stop();
     gizmo.stop();
     manual.stop();
-  }, syncTrialControls);
+  }, syncTrialControls, cameraTrial ? readGrasp : undefined);
   syncLayout();
 
   SkydivePrompt.bind(copySkydive, () => SkydivePrompt.single(state, {
@@ -644,7 +682,7 @@
     // Older bookmarks can start with movable cameras. Changing the map
     // alone must not cause the prompt to claim that those views are fixed.
     trial: trial && (fixedCameras || !showsMap(observation)),
-    compare: fixedCameras ? 'depth' : compare,
+    compare: cameraTrial ? 'camera' : fixedCameras ? 'depth' : compare,
   }));
 
   async function copy(text) {

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Camera study · Skydive</title>
+  <link rel="stylesheet" href="src/typography.css" />
+  <link rel="stylesheet" href="src/camera-study.css" />
+  <script defer src="src/camera-presets.js"></script>
+  <script defer src="src/camera-study.js"></script>
+</head>
+<body>
+  <main>
+    <header><a href="trials.html#task=ring&amp;depth=off&amp;first=fixed">‹ All tasks</a><span>Skydive &nbsp; / &nbsp; Camera study</span></header>
+    <h1>Ring placement</h1>
+    <p class="intro">Choose the fixed view. The wrist camera, RGB input and four-minute limit stay the same.</p>
+    <nav id="views" aria-label="Start a trial"></nav>
+    <section>
+      <h2>Run a comparison</h2>
+      <p>Start each trial in a fresh session at the same window size and zoom. In Focus, choose Record and share the simulator tab. Use Copy Instrument for the same prompt each time. Save the JSON log when the trial ends.</p>
+      <p>Changing the camera preserves the scene. Use Reset before the next trial or open a new view here.</p>
+      <details>
+        <summary>Suggested order</summary>
+        <p>Try three rounds to give each view a turn in each position. The next three cover the reverse orders.</p>
+        <ol id="schedule"></ol>
+      </details>
+    </section>
+    <section>
+      <div class="heading">
+        <h2>Compare results</h2>
+        <label>Choose logs<input type="file" id="logs" accept=".json,application/json" multiple /></label>
+      </div>
+      <p id="status" role="status">Select all the ring study logs together. Files stay on this device.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Fixed view</th><th>Trials</th><th>Closes</th><th>Mean |ΔX|</th><th>Mean |ΔY|</th><th>First lift</th><th>Slip</th><th>Success</th></tr></thead>
+          <tbody id="scores"></tbody>
+        </table>
+      </div>
+      <details>
+        <summary>How scoring works</summary>
+        <p>Only automatic results from fresh RGB ring trials count. A timeout or a fall counts as a failure. Manual stops, duplicate logs and runs that started after a previous move are excluded.</p>
+        <p>Offsets measure the gripper center relative to the ring center just before the first closing command. Trials without a close have no offset and count as missed lifts.</p>
+        <p>First lift requires both fingers holding the unsupported ring at least 5 mm up before the first reopen. Slip counts only among those lifts. It estimates a drop of at least 5 mm with neither finger touching, before reopening and without peg contact. Success requires a stable placement after release and retreat, including retries.</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

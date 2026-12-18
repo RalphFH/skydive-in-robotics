@@ -4,6 +4,8 @@
 >
 > **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument**，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后将指令发给 Skydive。首条有效的机械臂或夹爪指令触发录像和计时。任务成功、指定物体或放置目标掉下桌、满 4 分钟均会自动停录。请手动停止 Skydive，分别下载录像和 JSON 日志。
 >
+> **[Camera study](web/camera-study.html)**　单独对比圆环任务的三种固定机位，腕机与 RGB 提示词保持一致。点击预览进入 Focus。切换机位会保留现场，开始下一次实验前请点 **Reset**。回到实验页，点 **Choose logs** 一次选中全部 JSON，在本机统计首次闭爪误差、首次提起、滑脱和最终成功。页面给出了轮换顺序与统计口径。可在全新的圆环实验页运行 [离线几何自检](tests/check_camera_study.js)，它会移动机械臂并重置仿真。
+>
 > **记录结果**　空闲时点击返回箭头或按 Esc 返回选择页，保留设置。再次进入 Focus 会开始新一轮。**Trial log** 在独立标签页打开，手动填写结果，刷新或关闭前按任务分别导出 CSV。
 >
 > Open `web/trials.html` locally. Choose a task, camera order and observation mode, then select **Enter Focus**. **RGB** and **RGB + Depth** keep the same prompt for each task. **RGB + Height** changes only the map instructions. Export each task from **Trial log** before closing the tab. [实验说明与 RGB-D API](docs/depth.zh-CN.md)

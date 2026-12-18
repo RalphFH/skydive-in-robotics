@@ -57,13 +57,34 @@
       .applyQuaternion(item.quaternion).add(item.position);
     let supportZ = updateCenter().z;
     let lifted = false, anchor = null, done = false;
+    // Measure the first closing sequence only. A repeated Close or a slider
+    // moving farther inward is still the same grasp until an opening command.
+    const grasp = { firstCloseMm: null, firstLift: false, slip: false };
+    let closing = false, heldZ = null;
+    function grip(tcp, width, next) {
+      if (next > width + .01) closing = false;
+      if (grasp.firstCloseMm || next >= width - .01) return;
+      updateCenter();
+      grasp.firstCloseMm = [tcp[0] - center.x, tcp[1] - center.y].map(m => Math.round(m * 1e6) / 1000);
+      closing = true;
+    }
 
     function valid(tcp) {
       updateCenter();
       const hit = physics.taskContacts(rule.item, rule.target);
+      if (!lifted && (hit.other || hit.target)) supportZ = Math.min(supportZ, center.z);
+      const held = hit.left && hit.right && !hit.other && !hit.target && center.z >= supportZ + .005;
+      if (closing) {
+        if (held) {
+          grasp.firstLift = true;
+          heldZ = center.z;
+        } else if (heldZ !== null && !hit.left && !hit.right && !hit.target && center.z <= heldZ - .005) {
+          // Conservative slip proxy. Intentional releases and peg contact are excluded.
+          grasp.slip = true;
+        }
+      }
       if (!lifted) {
-        if (hit.other || hit.target) supportZ = Math.min(supportZ, center.z);
-        lifted = hit.left && hit.right && !hit.other && !hit.target && center.z >= supportZ + .005;
+        lifted = held;
         return false;
       }
       if (hit.robot || !hit.target || hit.other) return false;
@@ -81,7 +102,7 @@
 
     // Count only simulated live frames, not time spent asleep or synchronously
     // driving a command. Compare against the start of the interval to catch drift.
-    return (tcp, elapsed) => {
+    function evaluate(tcp, elapsed) {
       if (done) return false;
       // Either required prop can be knocked off even before a first grasp.
       // Ignore other objects and allow another attempt after a drop on the table.
@@ -100,6 +121,7 @@
         done = anchor.time >= 2;
       }
       return done && 'success';
-    };
+    }
+    return Object.assign(evaluate, { grip, grasp });
   };
 })();

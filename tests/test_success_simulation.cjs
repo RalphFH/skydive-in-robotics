@@ -71,7 +71,9 @@ global.SkyViewport = initial => {
   const mj = await loadPhysicsEngine();
   Object.defineProperty(performance, 'now', { value: () => now });
   const outcomes = [];
-  const { api, view, manual, endAttempt } = createSimulation(mj, noop, noop, reason => outcomes.push({ reason, now }));
+  const { api, view, manual, endAttempt, readGrasp, freshStart } =
+    createSimulation(mj, noop, noop, reason => outcomes.push({ reason, now }));
+  assert.equal('readGrasp' in api || 'grasp' in api.getState(), false);
   const position = id => view.objects().find(p => p.id === id).node.position;
   const move = (x, y, z) => api.moveEE([x, y, z, 0, 0, 0]);
 
@@ -103,6 +105,8 @@ global.SkyViewport = initial => {
   for (const [id, trial] of Object.entries(trials)) {
     const before = outcomes.length;
     api.selectScene(id);
+    assert.equal(freshStart(), true);
+    assert.equal(readGrasp(), null);
     // Only the assertions read the painted poses. Motion never uses object feedback.
     const item = position(trial.item), target = position(trial.target);
     wait(2400);
@@ -124,6 +128,13 @@ global.SkyViewport = initial => {
     }
 
     pickAndRelease();
+    assert.equal(freshStart(), false);
+    assert.equal(readGrasp().firstLift, true);
+    assert.equal(readGrasp().slip, false, 'opening deliberately is not a slip');
+    if (id === 'ring') {
+      const [dx, dy] = readGrasp().firstCloseMm;
+      assert.ok(Math.abs(dx) < .1 && Math.abs(dy) < .1, 'first close relative to the ring');
+    }
     wait(2400);
     assert.equal(outcomes.length, before, id + ' gripper has not retreated');
     if (id === 'block') {
@@ -137,6 +148,7 @@ global.SkyViewport = initial => {
       }
       wait(2400);
       assert.equal(outcomes.length, before, 'a recording cannot inherit a lift');
+      assert.deepEqual(readGrasp(), { firstCloseMm: null, firstLift: false, slip: false });
     }
     api.reset();
     wait(2400);

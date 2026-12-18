@@ -1,7 +1,7 @@
 // A recording is always opt-in, local and silent. No queries to the desktop app.
 (() => {
   'use strict';
-  let current, button, getState, settings, captureToken, onAutoStop, onModeChange;
+  let current, button, getState, settings, captureToken, onAutoStop, onModeChange, readGrasp;
   const limitMs = 4 * 60 * 1000;
   const outcomes = new Set(['success', 'item-fell', 'target-fell']);
   const elapsed = run => Math.round(performance.now() - run.armed);
@@ -61,7 +61,9 @@
       mimeType: video.type, bytes: video.size, tabVerified: run.tabVerified, error: run.error || null,
     };
     const idle = report.firstCommandMs === null;
-    const stem = report.sceneId + '_depth_' + report.settings.depth + '_' +
+    const condition = report.settings.compare === 'camera'
+      ? 'camera_' + report.settings.camera : 'depth_' + report.settings.depth;
+    const stem = report.sceneId + '_' + condition + '_' +
       (report.startedAt || report.armedAt).replace(/[-:]/g, '').replace('.', '_');
     const notes = {
       success: 'Recording stopped automatically. ',
@@ -160,6 +162,7 @@
     if (scored && (!run.started || run.recorder.state !== 'recording' ||
         run.track.readyState !== 'live' || run.arms !== 1)) return false;
     run.report = run.log.finish(ms, reason, getState());
+    if (run.started && readGrasp) run.report.grasp = readGrasp();
     if (scored) {
       run.report.success = reason === 'success';
       if (run.report.success) run.report.successMs = run.report.durationMs;
@@ -276,11 +279,12 @@
     }
   }
 
-  function bind(anchor, readState, readSettings, stopControls, modeChanged) {
+  function bind(anchor, readState, readSettings, stopControls, modeChanged, graspSummary) {
     getState = readState;
     settings = readSettings;
     onAutoStop = stopControls;
     onModeChange = modeChanged;
+    readGrasp = graspSummary;
     button = document.createElement('button');
     button.type = 'button';
     button.id = 'recordTrial';

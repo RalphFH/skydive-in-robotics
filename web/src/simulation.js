@@ -89,7 +89,7 @@
       controls = { joint: false, ee: true };
     const view = SkyViewport(config);
     let physics = buildPhysics(mj, view.objects());
-    let score = null, attempted = false;
+    let score = null, attempted = false, grasp = null;
     const listeners = new Set();
     let serial = 0,
       reported = null,
@@ -198,6 +198,11 @@
       if (onOutcome && (!attempted || recordingStarted)) {
         attempted = true;
         score = window.createTaskScorer(config, view.objects(), physics);
+        grasp = score?.grasp;
+      }
+      if (gap !== undefined && score?.grip) {
+        const { model, width } = feedback();
+        score.grip(model.tcp.p, width, gap);
       }
     }
     function execute(q, gap, input) {
@@ -269,6 +274,7 @@
     function restart() {
       attempted = false;
       score = null;
+      grasp = null;
       view.resetView();
       lag = 0;
       last = performance.now();
@@ -353,6 +359,10 @@
     requestAnimationFrame(loop);
     // The recorder can end the attempt on its own clock while the object
     // is still settling. Do not announce a second result after the deadline.
-    return { view, api, manual, endAttempt() { score = null; } };
+    return {
+      view, api, manual, endAttempt() { score = null; },
+      freshStart: () => !attempted,
+      readGrasp: () => grasp && { ...grasp },
+    };
   };
 })();

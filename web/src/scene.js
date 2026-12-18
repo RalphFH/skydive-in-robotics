@@ -393,16 +393,15 @@
     });
     let objects = table.changeScene(config);
     const arm = robot(scene);
-    const orbit = new T.PerspectiveCamera(33, 1, 0.015, 18);
+    let preset = FixedViews.wide;
+    const orbit = new T.PerspectiveCamera(preset.verticalFovDeg, 1, 0.015, 18);
     const wrist = new T.PerspectiveCamera(84, 1, 0.004, 10);
     const depth = makeDepth(renderer, scene, orbit, [canvas, secondary]);
     let yaw, elevation, distance, center;
     function resetView() {
       depth.reset();
-      yaw = -1.018;
-      elevation = 0.445;
-      distance = 1.711;
-      center = vec(0.345, 0.01, 0.314);
+      ({ yaw, elevation, distance } = preset);
+      center = vec(...preset.center);
       dirty = true;
     }
     resetView();
@@ -580,6 +579,11 @@
       update,
       draw,
       resetView,
+      setFixedView(id) {
+        if (!Object.hasOwn(FixedViews, id)) return;
+        preset = FixedViews[id];
+        resetView();
+      },
       observe,
       depthRanges: depth.ranges,
       heightRange: depth.heightRange,

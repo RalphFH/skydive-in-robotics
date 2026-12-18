@@ -33,7 +33,7 @@
     ring: 'Report whether you lifted the ring and whether it stayed around the peg after release.',
   };
   function pairedPrompt(sceneId, instruction, depth) {
-    const views = cameras + (depth === 'height'
+    const views = depth === 'rgb-only' ? cameras.trim() : cameras + (depth === 'height'
       ? 'If height maps are visible, ' + heightCue
       : 'If depth maps are visible, ' + denseCue);
     if (sceneId === 'block') return [blockTask, views, limits, blockLimit].join('\n');
@@ -46,6 +46,7 @@
 
   function single({ sceneId, instruction, controls }, { axisMode, frame, depth, trial, compare }) {
     if (trial && !axisMode && controls.ee && frame === 'world') {
+      if (compare === 'camera') return pairedPrompt(sceneId, instruction, 'rgb-only');
       if (depth === 'height' || (compare === 'depth' && (depth === 'off' || depth === 'dense')))
         return pairedPrompt(sceneId, instruction, depth);
       if (sceneId === 'block' && depth !== 'xyz') return depth === 'dense' ? pairedBlock : blockTrial;

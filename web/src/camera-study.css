@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+body { color: #1d1d1f; background: #fff; }
+main { width: min(1080px, 90%); margin: auto; padding: clamp(24px, 5vh, 60px) 0 88px; }
+a, summary { color: #06c; cursor: pointer; text-decoration: none; }
+a:hover, summary:hover { text-decoration: underline; }
+header, .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+header { font-size: 15px; font-weight: 500; }
+header span, p { color: #626268; }
+h1, h2 { font-family: var(--display-font); letter-spacing: -.04em; font-weight: 650; }
+h1 { font-size: clamp(38px, 5vw, 58px); margin: clamp(30px, 6vh, 64px) 0 12px; }
+h2 { font-size: clamp(24px, 3vw, 30px); }
+p, li { line-height: 1.55; letter-spacing: -.01em; font-size: 16px; }
+p { max-width: 80ch; margin-top: 10px; }
+.intro { font-size: 18px; }
+nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 36px; }
+nav a { color: inherit; font-size: 18px; font-weight: 580; letter-spacing: -.02em; }
+nav a:hover { color: #06c; text-decoration: none; }
+nav img { width: 100%; height: auto; display: block; border-radius: 16px; margin-bottom: 14px; }
+nav a::after { content: '›'; color: #06c; margin-left: 8px; }
+section { margin-top: 46px; padding-top: 32px; border-top: 1px solid #e5e5e7; }
+summary { width: fit-content; font-size: 15px; margin-top: 16px; }
+li { margin: 6px 0; }
+label { position: relative; background: #0071e3; color: white; font-size: 15px; font-weight: 520; border-radius: 30px; padding: 10px 19px; }
+label:focus-within { outline: 2px solid #0071e3; outline-offset: 3px; }
+input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.scroll { overflow-x: auto; margin: 18px 0; }
+table { font-size: 15px; text-align: right; width: 100%; border-collapse: collapse; white-space: nowrap; }
+th, td { padding: 13px 9px; border-bottom: 1px solid #eeeef0; }
+th { color: #626268; font-weight: 500; font-size: 14px; }
+:is(th, td):first-child { text-align: left; padding-left: 0; }
+@media (max-width: 760px) {
+  main { max-width: 520px; }
+  nav { grid-template-columns: 1fr; gap: 12px; }
+  nav a { display: flex; align-items: center; font-size: 16px; }
+  nav img { width: 43%; margin: 0 15px 0 0; border-radius: 10px; }
+}

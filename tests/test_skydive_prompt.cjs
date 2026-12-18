@@ -51,6 +51,10 @@ for (const [sceneId, instruction, outcome] of [
   ['ring', 'Slide the blue ring onto the orange peg', /ring.*stayed around the peg/],
 ]) {
   const state = { ...block, sceneId, instruction };
+  const camera = single(state, { ...paired, compare: 'camera' });
+  assert.match(camera, /4 minutes/);
+  assert.match(camera, /external camera is fixed/);
+  assert.doesNotMatch(camera, /depth|height|wide|tight|°/i);
   const prompt = single(state, paired);
   assert.equal(prompt, single(state, { ...paired, depth: 'dense' }));
   assert.ok(prompt.includes(instruction));

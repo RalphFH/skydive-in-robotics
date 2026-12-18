@@ -10,6 +10,28 @@ const definitions = {
   ring: ['ring', 'peg', .012], spatial03: ['bowl', 'plate', .006], spatial06: ['bowl', 'plate', .006],
 };
 const clear = [.5, .15, .25];
+// Commands and poses in a failed first attempt followed by a successful retry.
+for (const trial of ['slip', 'release', 'retry']) {
+  const item = new T.Group(), target = new T.Group();
+  const hit = { other: true };
+  const score = createTaskScorer({ id: 'ring', goal: [.5, .15, .012] },
+    [{ id: 'ring', node: item }, { id: 'peg', node: target }], { taskContacts: () => hit });
+  item.position.set(.42, .1, 0);
+  score.grip([.392, .105, .022], 80, 74);
+  score.grip(clear, 74, 0);
+  if (trial === 'retry') {
+    score.grip(clear, 70, 80);
+    score.grip(clear, 80, 0);
+  }
+  Object.assign(hit, { left: true, right: true, other: false });
+  item.position.z = .03;
+  score(clear, .01);
+  if (trial === 'release') score.grip(clear, 70, 80);
+  Object.assign(hit, { left: false, right: false });
+  item.position.z = .02;
+  score(clear, .01);
+  assert.deepEqual(score.grasp, { firstCloseMm: [-28, 5], firstLift: trial !== 'retry', slip: trial === 'slip' });
+}
 function scene(id, lift = .1, contacts = { left: true, right: true, robot: true }) {
   const [objectId, targetId, surface] = definitions[id];
   const item = new T.Group(), target = new T.Group();
