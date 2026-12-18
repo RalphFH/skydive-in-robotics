@@ -20,7 +20,7 @@
     'number', 'text',
   ];
   const placement = {
-    block: 'The entire base of the red block must stay on the A pad for two seconds after the gripper releases and moves away.',
+    block: 'The entire base of the red block must fit on the A pad.',
     ring: 'After release, the blue ring must stay around the orange peg.',
     can: 'After release, the yellow can must rest inside the teal basket.',
     spatial03: 'After release, the black bowl from the center of the table must rest on the white plate.',

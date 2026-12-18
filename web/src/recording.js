@@ -54,6 +54,7 @@
     const stem = report.sceneId + '_depth_' + report.settings.depth + '_' +
       (report.startedAt || report.armedAt).replace(/[-:]/g, '').replace('.', '_');
     const notes = {
+      success: 'Recording stopped automatically. ',
       'sharing-ended': 'Tab sharing ended. ',
       'scene-change': 'The scene or layout changed. ',
       reset: 'The scene was reset. ',
@@ -64,7 +65,8 @@
       : report.commandCount + (report.commandCount === 1 ? ' command' : ' commands') +
         ' in ' + (report.durationMs / 1000).toFixed(1) + ' s. ' +
         (video.size ? 'Download the video and log separately.' : 'No video data was received. You can still download the log.');
-    const box = dialog(idle ? 'No video recorded' : 'Recording ended', (notes[report.reason] || '') + summary);
+    const title = report.success ? 'Task complete' : idle ? 'No video recorded' : 'Recording ended';
+    const box = dialog(title, (notes[report.reason] || '') + summary);
     const files = box.querySelector('.trial-files');
     const list = document.createElement('dl');
     for (const [name, ms] of [
@@ -136,8 +138,15 @@
   }
 
   function finish(run, reason) {
-    if (run !== current || run.report) return;
+    if (!run || run !== current || run.report) return false;
+    // A stable scene alone cannot complete an armed or interrupted recording.
+    if (reason === 'success' && (!run.started || run.recorder.state !== 'recording' ||
+        run.track.readyState !== 'live' || run.arms === 2)) return false;
     run.report = run.log.finish(elapsed(run), reason, getState());
+    if (reason === 'success') {
+      run.report.success = true;
+      run.report.successMs = run.report.durationMs;
+    }
     clearInterval(run.timer);
     label('Saving…', 'Preparing downloads', 'busy');
     if (run.recorder.state !== 'inactive') run.recorder.stop();
@@ -145,6 +154,7 @@
     clearHandle();
     // An armed recorder never emits a stop event if start() was not called.
     if (!run.started) complete(run);
+    return true;
   }
 
   // The simulator calls this after validating the action and before applying
@@ -153,9 +163,17 @@
     if (!live()) return;
     const run = current;
     const ms = elapsed(run);
-    if (run.started) return run.log.command(ms, read, action);
-    if (run.track.readyState === 'ended') return finish(run, 'sharing-ended');
-    run.log.command(ms, read, action, settings());
+    if (run.started) {
+      run.log.command(ms, read, action);
+      return;
+    }
+    if (run.track.readyState === 'ended') {
+      finish(run, 'sharing-ended');
+      return;
+    }
+    const controlSettings = settings();
+    run.arms = controlSettings.arms;
+    run.log.command(ms, read, action, controlSettings);
     run.startMs = ms;
     try {
       run.recorder.start(1000);
@@ -167,6 +185,7 @@
     }
     run.timer = setInterval(() => tick(run), 500);
     tick(run);
+    return true; // Only the command that started the recording resets the task checker.
   }
 
   async function arm() {
@@ -251,6 +270,7 @@
     bind,
     get active() { return !!live(); },
     command,
+    success() { return finish(current, 'success'); },
     state(value) { if (live()) current.log.state(elapsed(current), value); },
     event(type, data) { if (live()) current.log.event(elapsed(current), type, data); },
     interrupt(reason) { if (live()) finish(current, reason); },

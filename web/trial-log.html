@@ -33,15 +33,16 @@
   </div>
   <details>
     <summary>How to score a trial</summary>
-    <p>A lift counts when the gripper raises the target clear of its support. Record whether the first closure lifted it, whether any attempt did, and the total number of closures. Completion requires both a lift and a successful placement.</p>
+    <p>A lift counts when both fingers hold the target clear of its support and raise its center by at least 5 mm. Record whether the first closure lifted it, whether any attempt did, and the total number of closures.</p>
     <p id="placement"></p>
-    <p>Time from the first arm or gripper command until completion or the four-minute limit. Leave time blank if no command was sent.</p>
+    <p>After release and retreat, the object and its destination must stay stable for two seconds. When Task complete appears, enter “Placed” and divide successMs from the JSON log by 1,000 for time in seconds.</p>
+    <p>If the timer reaches 4:00 first, stop manually and select “Timed out”. Leave time blank if no command was sent.</p>
     <p>Each set of three rows includes every observation once. The default order cycles through all six possible sequences.</p>
     <p>Choose “Invalid start” if the view was blocked, another app took control, or the prompt never arrived. Blank outcomes and invalid starts are excluded. Choose “No action” if Skydive had control but did nothing. This counts as a failure on both measures. Each score shows successes out of trials with a known result for that measure.</p>
   </details>
   <footer>Entries stay in this tab. Export each task separately before refreshing or closing it.</footer>
 </main>
 <script src="src/tasks.js"></script>
-<script src="src/trial-sheet.js?v=2"></script>
+<script src="src/trial-sheet.js?v=3"></script>
 </body>
 </html>

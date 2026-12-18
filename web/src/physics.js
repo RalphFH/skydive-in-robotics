@@ -257,10 +257,48 @@
   window.buildPhysics = function (mj, props) {
     const model = mj.MjModel.from_xml_string(modelText(props));
     const data = new mj.MjData(model);
+    const bodyId = (name) => mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, name);
     const objects = props.map((p) => ({
       ...p,
-      index: mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, p.id),
+      index: bodyId(p.id),
     }));
+    const bodies = new Map(objects.map(({ id, index }) => [id, index]));
+    const leftId = bodyId('left'), rightId = bodyId('right');
+    // Copy immutable metadata once. WASM memory growth can detach heap views.
+    const geomBody = model.geom_bodyid.slice(), geomType = model.geom_contype.slice();
+    // Private scoring only. Read the last step's contacts without advancing
+    // the solver or adding contact or body data to controller feedback.
+    function taskContacts(itemId, targetId) {
+      const item = bodies.get(itemId), target = bodies.get(targetId);
+      const hit = { left: false, right: false, robot: false, target: false, other: false };
+      const count = data.ncon;
+      if (item === undefined || !count) return hit;
+      // Embind returns owned copies for both the vector and its elements.
+      const contacts = data.contact;
+      try {
+        for (let i = 0; i < count; i++) {
+          const contact = contacts.get(i);
+          try {
+            if (contact.exclude || contact.dist > 0) continue;
+            const a = contact.geom1, b = contact.geom2;
+            const geom = geomBody[a] === item ? b : geomBody[b] === item ? a : -1;
+            if (geom < 0) continue;
+            const body = geomBody[geom];
+            if (geomType[geom] & 2) {
+              hit.robot = true;
+              if (body === leftId) hit.left = true;
+              if (body === rightId) hit.right = true;
+            } else if (body === target) hit.target = true;
+            else hit.other = true;
+          } finally {
+            contact.delete();
+          }
+        }
+      } finally {
+        contacts.delete();
+      }
+      return hit;
+    }
     const step = () => mj.mj_step(model, data);
     const advance = (n) => {
       for (let i = 0; i < n; i++) step();
@@ -385,6 +423,7 @@
     return {
       advance,
       paint,
+      taskContacts,
       read,
       drive,
       reset,

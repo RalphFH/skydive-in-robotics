@@ -84,11 +84,12 @@
     }
   }
 
-  window.createSimulation = function (mj, onState, onInterrupt = () => {}) {
+  window.createSimulation = function (mj, onState, onInterrupt = () => {}, onSuccess) {
     let config = tasks[0],
       controls = { joint: false, ee: true };
     const view = SkyViewport(config);
     let physics = buildPhysics(mj, view.objects());
+    let score = null, attempted = false;
     const listeners = new Set();
     let serial = 0,
       reported = null,
@@ -125,7 +126,7 @@
         controls: { ...controls },
       };
     }
-    function refresh(command = false) {
+    function refresh(command = false, elapsed = 0) {
       const changed = physics.paint();
       const { model, joints, width } = feedback();
       const moved =
@@ -133,6 +134,19 @@
         Math.abs(reported.width - width) > 0.004 ||
         joints.some((q, i) => Math.abs(q - reported.joints[i]) > 1e-6);
       if (changed || moved || command) view.update(model);
+      // A stationary arm can still be waiting for the object to settle.
+      // Keep scoring private and independent of the feedback change filter.
+      if (score) {
+        try {
+          if (score(model.tcp.p, elapsed)) {
+            score = null;
+            onSuccess();
+          }
+        } catch (error) {
+          score = null;
+          console.error('Automatic scoring unavailable', error);
+        }
+      }
       if (!moved && !command) return;
       reported = { joints, width };
       serial++;
@@ -162,6 +176,7 @@
       return gap;
     }
     function recordCommand(q, gap, input) {
+      let recordingStarted = false;
       notifyRecorder((recorder) => {
         const target = {};
         if (q) target.jointsDeg = Array.from(q, (v) => rounded(v / rad));
@@ -176,8 +191,13 @@
           if (input.gripper !== undefined) delta.gripperMm = input.gripper;
           target.delta = delta;
         }
-        recorder.command(getState, target);
+        recordingStarted = recorder.command(getState, target) === true;
       });
+      // Never carry a lift from a previous attempt into a new recording.
+      if (onSuccess && (!attempted || recordingStarted)) {
+        attempted = true;
+        score = window.createTaskSuccess(config, view.objects(), physics);
+      }
     }
     function execute(q, gap, input) {
       if (q) checkPlane(K.fk(q, physics.read().width / 1000));
@@ -246,6 +266,8 @@
       },
     };
     function restart() {
+      attempted = false;
+      score = null;
       view.resetView();
       lag = 0;
       last = performance.now();
@@ -321,7 +343,7 @@
       if (n) {
         physics.live(n);
         lag -= n * physics.dt;
-        refresh();
+        refresh(false, n * physics.dt);
       }
       view.draw();
       requestAnimationFrame(loop);

@@ -1,0 +1,97 @@
+// Single-arm scoring runs after physics, never in the controller or observation API.
+// Lengths in metres. Body origins are at the base of each prop (props.js / kitchen.js).
+(() => {
+  'use strict';
+  const T = THREE;
+  const bowl = { item: 'bowl', target: 'plate', halfHeight: .01925 };
+  const tasks = {
+    block: { item: 'block', target: 'pad', halfHeight: .027 },
+    can: { item: 'can', target: 'basket', halfHeight: .05 },
+    ring: { item: 'ring', target: 'peg', halfHeight: .013 },
+    spatial03: bowl,
+    spatial06: bowl,
+  };
+
+  // Check the live destination frame. Each destination is itself a movable body.
+  function placed(kind, center, rotation, surface) {
+    const { x, y, z } = center;
+    const r = rotation.elements;
+    if (kind === 'block') {
+      // Project all eight corners. Even a rotated cube must fit the 125 mm pad.
+      const extent = i => .027 * (Math.abs(r[i]) + Math.abs(r[i + 4]) + Math.abs(r[i + 8]));
+      return Math.abs(x) + extent(0) <= .0625 && Math.abs(y) + extent(1) <= .0625 &&
+        Math.abs(z - surface - .027) < .002;
+    }
+    if (kind === 'can') {
+      // The can may lie on its side. Bound its cylinder along each basket axis.
+      const extent = a => .05 * Math.abs(a) + .03 * Math.sqrt(Math.max(0, 1 - a * a));
+      return Math.abs(x) + extent(r[8]) <= .0845 && Math.abs(y) + extent(r[9]) <= .0765 &&
+        Math.abs(z - extent(r[10]) - surface) < .004;
+    }
+    if (kind === 'ring') {
+      // A 7 mm shaft must pass through the 18 mm bore, with 1 mm solver tolerance.
+      return Math.hypot(x, y) <= .012 && Math.abs(z - surface - .013) < .003 &&
+        Math.abs(r[10]) > .97;
+    }
+    // The foot of the correct bowl must fit within the plate, including its sloping rim.
+    const footX = x - r[8] * bowl.halfHeight, footY = y - r[9] * bowl.halfHeight;
+    const footZ = z - r[10] * bowl.halfHeight;
+    return Math.hypot(footX, footY) + .0215 <= .0837 && r[10] > .9 &&
+      footZ >= surface - .003 && footZ <= .019;
+  }
+
+  const snapshot = node => ({ p: node.position.clone(), q: node.quaternion.clone() });
+  const steady = (node, ref) => node.position.distanceToSquared(ref.p) <= .002 ** 2 &&
+    node.quaternion.angleTo(ref.q) <= 3 * Math.PI / 180;
+
+  window.createTaskSuccess = (config, props, physics) => {
+    const rule = tasks[config.id];
+    if (!rule) return null;
+    const item = props.find(p => p.id === rule.item)?.node;
+    const target = props.find(p => p.id === rule.target)?.node;
+    if (!item || !target) return null;
+    const center = new T.Vector3(), local = new T.Vector3();
+    const inverse = new T.Quaternion(), orientation = new T.Quaternion();
+    const rotation = new T.Matrix4();
+    const updateCenter = () => center.set(0, 0, rule.halfHeight)
+      .applyQuaternion(item.quaternion).add(item.position);
+    let supportZ = updateCenter().z;
+    let lifted = false, anchor = null, done = false;
+
+    function valid(tcp) {
+      updateCenter();
+      const hit = physics.taskContacts(rule.item, rule.target);
+      if (!lifted) {
+        if (hit.other || hit.target) supportZ = Math.min(supportZ, center.z);
+        lifted = hit.left && hit.right && !hit.other && !hit.target && center.z >= supportZ + .005;
+        return false;
+      }
+      if (hit.robot || !hit.target || hit.other) return false;
+      // Opening in place is not a retreat. The TCP must clear the prop vertically
+      // by 10 mm or move away laterally. A fallen destination cannot count.
+      if (tcp[2] < center.z + rule.halfHeight + .01 &&
+          Math.hypot(tcp[0] - center.x, tcp[1] - center.y) < .10) return false;
+      if (Math.abs(target.position.z) > .01 || rotation.makeRotationFromQuaternion(target.quaternion).elements[10] < .96)
+        return false;
+      inverse.copy(target.quaternion).invert();
+      local.copy(center).sub(target.position).applyQuaternion(inverse);
+      orientation.multiplyQuaternions(inverse, item.quaternion);
+      return placed(rule.item, local, rotation.makeRotationFromQuaternion(orientation), config.goal[2]);
+    }
+
+    // Count only simulated live frames, not time spent asleep or synchronously
+    // driving a command. Compare against the start of the interval to catch drift.
+    return (tcp, elapsed) => {
+      if (done) return false;
+      if (!valid(tcp)) {
+        anchor = null;
+      } else if (!anchor || !steady(item, anchor.item) || !steady(target, anchor.target)) {
+        anchor = { item: snapshot(item), target: snapshot(target), time: 0 };
+      } else {
+        anchor.time += elapsed;
+        done = anchor.time >= 2;
+      }
+      return done;
+    };
+  };
+})();

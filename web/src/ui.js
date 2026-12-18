@@ -172,6 +172,14 @@
     ({ api, view, manual } = createSimulation(mj, render, () => {
       inputs?.stop();
       gizmo?.stop();
+    }, () => {
+      if (SkydiveRecorder.success()) {
+        inputs?.stop();
+        gizmo?.stop();
+        manual?.stop();
+      } else {
+        toast('Task complete');
+      }
     }));
     window.skydive = api;
   } catch (e) {

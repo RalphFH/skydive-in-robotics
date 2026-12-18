@@ -2,7 +2,7 @@
 
 > **单臂观测对照 · RGB, depth and height**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从五个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB**、**RGB + Depth** 或 **RGB + Height**，点击 **Enter Focus**。
 >
-> **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument** 复制当前任务指令，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后再将指令发给 Skydive。首条机械臂或夹爪指令触发录像和计时。点击 **Stop** 后下载录像与 JSON 日志。
+> **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument**，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后将指令发给 Skydive。首条有效的机械臂或夹爪指令触发录像和计时。成功时自动停录，弹出 **Task complete**。若到 04:00 仍在录制，请点击 **Stop**。两种情况都需手动停止 Skydive，并分别下载录像和 JSON 日志。
 >
 > **记录结果**　空闲时点击返回箭头或按 Esc 返回选择页，保留设置。再次进入 Focus 会开始新一轮。**Trial log** 在独立标签页打开，手动填写结果，刷新或关闭前按任务分别导出 CSV。
 >
@@ -67,9 +67,19 @@ Focus 左上角的三个按钮依次为返回箭头、**Record** 和 **Copy Inst
 
 > 请完成【填写任务目标】。使用六维末端增量和夹爪，只看两路相机画面，只用屏幕控件。松开夹爪后，从两个视角检查结果，说明你看到了什么、还有哪些不确定的地方。不要重置、查看源码或调用程序接口。
 
-Grasping depends on contact and friction. The operator judges success from the images. For a screen-only trial, limit the agent to screen and input access. The source and developer tools can reveal the scene.
+Grasping depends on contact and friction. For a screen-only trial, limit the agent to screen and input access. The source and developer tools can reveal the scene.
 
-抓取由接触和摩擦决定，任务结果由观察者根据画面判断。做纯视觉测试时，应只给被测端屏幕与输入权限。源码和开发者工具可以查看场景信息。
+抓取由接触和摩擦决定。做纯视觉测试时，应只给被测端屏幕与输入权限。源码和开发者工具可以查看场景信息。
+
+### Single-arm success and recording · 单臂成功判定与录制
+
+All five tasks check for a two-finger lift, correct placement, release and retreat. Once the object and its destination stay stable for two seconds, recording stops automatically. The **Task complete** dialog offers video and JSON downloads. Without recording, the message appears once per scene.
+
+五个单臂任务都会检查双指夹起、正确放置、松手和撤离。物体和目标容器或底座连续稳定 2 秒后即[判定成功](docs/depth.zh-CN.md#单臂成功判定)并自动停录。未录制时，每个场景只提示一次 **Task complete**。
+
+The first valid arm or gripper command starts the recording and timer. If recording is still running at 04:00, click **Stop**. The simulator never declares failure. Stop Skydive yourself and enter the result in **Trial log**.
+
+首条有效的机械臂或夹爪指令触发录像和计时。若到 04:00 仍在录制，请点击 **Stop**。网页不会自动判失败。请手动停止 Skydive，并在 **Trial log** 中填写结果。
 
 ## [Feedback · 问题反馈](https://github.com/619lyz/skydive-in-robotics/issues?tab=readme-ov-file)
 
@@ -109,6 +119,10 @@ To check rendering, evaluate [tests/check_observations.js](tests/check_observati
 # Node.js 24
 node tests/test_ik.cjs
 node tests/test_physics.cjs
+node tests/test_task_contacts.cjs
+node tests/test_task_success.cjs
+node tests/test_success_simulation.cjs
+node tests/test_recording_lifecycle.cjs
 node tests/dual_physics.cjs
 node tests/dual_goals.cjs
 node tests/test_skydive_prompt.cjs
