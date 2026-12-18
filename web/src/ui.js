@@ -131,8 +131,11 @@
     el.value = x;
     el.style.setProperty('--value', ((x - el.min) / (el.max - el.min)) * 100 + '%');
   }
+  const focusTask = $('#focusTask');
+  for (const task of window.SkydiveTasks) focusTask.add(new Option(task.title, task.id));
   function render(s) {
     if (!state || s.sceneId !== state.sceneId) {
+      focusTask.value = s.sceneId;
       $('#sceneTitle').textContent = s.sceneTitle;
       $('#instruction').textContent = s.instruction;
       for (const opt of $('#sceneList').children) {
@@ -512,13 +515,13 @@
     syncCameras();
     if (compact && !axisMode) $('#buttons').append(posePanel);
     else if (posePanel.parentNode !== $('.lower-deck')) $('.lower-deck').append(posePanel);
-    if (compact) focusActions.append(recordTrial, copySkydive, resetScene, depthMode);
+    if (compact) focusActions.append(recordTrial, copySkydive, resetScene, focusTask, depthMode);
     else {
       $('.scene-header').append(copySkydive, recordTrial);
       resetHome.append(resetScene);
       depthHome.prepend(depthMode);
     }
-    syncObservationControl(recordTrial.dataset.mode);
+    syncTrialControls(recordTrial.dataset.mode);
     copySkydive.querySelector('.prompt-name').textContent = compact ? ' Instrument' : ' prompt';
     copySkydive.setAttribute('aria-label', compact ? 'Copy Instrument' : 'Copy Skydive prompt');
     focusActions.hidden = !compact;
@@ -557,7 +560,7 @@
       exitFocus.click();
     }
   });
-  const scene = params.get('task');
+  const scene = (pairedTrial && history.state?.task) || params.get('task');
   if (api.listScenes().some((s) => s.id === scene)) api.selectScene(scene);
   if (fixedCameras) {
     document.body.classList.add('fixed-cameras');
@@ -567,12 +570,40 @@
   }
   const initialMode = (pairedTrial && history.state?.observation) || params.get('depth');
   if ([...depthMode.options].some(o => o.value === initialMode)) depthMode.value = initialMode;
-  function syncObservationControl(mode) {
+  function syncTrialControls(mode) {
+    focusTask.disabled = mode !== 'idle';
+    focusTask.title = focusTask.disabled ? 'Task is locked until recording ends.' : 'Start a different task';
     depthMode.disabled = compact ? mode !== 'idle' : fixedCameras;
     depthMode.title = !compact ? depthHint : depthMode.disabled
       ? 'Observation is locked until recording ends.' : 'Change observation without resetting the scene';
   }
   let observation;
+  function saveTrialSelection() {
+    if (!pairedTrial) return;
+    // Local files cannot reliably rewrite the query string. Keep both
+    // selections in the current history entry so a reload restores them.
+    const task = state.sceneId;
+    if (location.protocol === 'file:') {
+      history.replaceState({ ...history.state, task, observation }, '');
+    } else {
+      const url = new URL(location.href);
+      url.searchParams.set('task', task);
+      url.searchParams.set('depth', observation);
+      history.replaceState(history.state, '', url);
+    }
+  }
+  focusTask.onchange = () => {
+    const task = focusTask.value;
+    focusTask.blur();
+    // Selecting the current scene via the simulator API would reset it.
+    if (focusTask.disabled || !task || task === state.sceneId) {
+      focusTask.value = state.sceneId;
+      return;
+    }
+    $('#toast').hidden = true;
+    if (command(() => api.selectScene(task))) saveTrialSelection();
+    else focusTask.value = state.sceneId;
+  };
   function applyDepth() {
     observation = depthMode.value;
     const dense = showsMap(observation);
@@ -589,16 +620,7 @@
     applyDepth();
     depthMode.blur();
     syncCameras();
-    if (pairedTrial) {
-      // Local files cannot reliably rewrite the query string. Keep the
-      // current entry's selection across reloads without reloading MuJoCo.
-      if (location.protocol === 'file:') history.replaceState({ ...history.state, observation }, '');
-      else {
-        const url = new URL(location.href);
-        url.searchParams.set('depth', observation);
-        history.replaceState(history.state, '', url);
-      }
-    }
+    saveTrialSelection();
   };
   applyDepth();
   const recordTrial = SkydiveRecorder.bind(copySkydive, api.getState, () => ({
@@ -614,7 +636,7 @@
     inputs.stop();
     gizmo.stop();
     manual.stop();
-  }, syncObservationControl);
+  }, syncTrialControls);
   syncLayout();
 
   SkydivePrompt.bind(copySkydive, () => SkydivePrompt.single(state, {
