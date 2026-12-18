@@ -183,7 +183,7 @@
       gizmo?.stop();
     }, reason => {
       if (SkydiveRecorder.outcome(reason)) return;
-      toast(reason === 'success' ? 'Task complete' :
+      toast(reason === 'success' ? 'Task complete' : reason === 'tile-lifted' ? 'Task failed · T lifted' :
         reason === 'item-fell' ? 'Task failed · Object fell off the table' :
           'Task failed · Destination fell off the table');
     }));

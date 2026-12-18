@@ -29,10 +29,10 @@ Third-party notices are in ../licenses/.
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <title>Skydive · RoboTwin dual-arm simulator</title>
+    <title>Skydive · Dual UR5e</title>
     <link rel="icon" href="../assets/star.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../src/typography.css" />
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=5" />
     <link rel="stylesheet" href="../src/skydive-prompt.css?v=2" />
     <link rel="stylesheet" href="../src/recording.css?v=5" />
   </head>
@@ -72,11 +72,46 @@ Third-party notices are in ../licenses/.
       </defs>
     </svg>
     <main>
+      <div class="scene-tools">
+          <a id="back" href="../trials.html" aria-label="Back to tasks" title="Back to tasks">‹</a>
+          <button
+            type="button"
+            id="copySkydive"
+            title="Copy the Skydive prompt for this task"
+            aria-label="Copy Instrument"
+          >
+            <svg aria-hidden="true"><use href="#copy-icon" /></svg><span>Copy Instrument</span>
+          </button>
+
+          <div class="task">
+            <svg><use href="#cube" /></svg>
+            <select id="task" aria-label="Dual-arm task">
+              <option value="lift_pot">Lift the pot</option>
+              <option value="carry_pot">Carry the pot</option>
+              <option value="swap_blocks">Swap blocks</option>
+              <option value="stack_blocks_two">Stack blocks</option>
+            </select>
+            <svg><use href="#arrow" /></svg>
+          </div>
+          <button id="shuffleTask" class="square" title="Shuffle layout" aria-label="Shuffle layout">
+            <svg><use href="#shuffle" /></svg>
+          </button>
+          <button
+            id="reset"
+            class="square"
+            title="Reset this layout"
+            aria-label="Reset layout"
+          >
+            <svg><use href="#reset-icon" /></svg>
+          </button>
+          <span class="dual-model">Dual UR5e</span>
+          <p id="goal"></p>
+        </div>
       <section class="feeds" aria-label="Dual-arm cameras">
         <div class="feed primary">
-          <canvas id="mainView" aria-label="Main camera. Drag to orbit, scroll to zoom, double-click to reset."></canvas>
+          <canvas id="mainView" aria-label="Fixed global camera"></canvas>
           <span class="badge"
-            ><svg><use href="#video" /></svg>Main camera</span
+            ><svg><use href="#video" /></svg>Global</span
           >
         </div>
         <div class="feed left">
@@ -89,36 +124,7 @@ Third-party notices are in ../licenses/.
         </div>
       </section>
       <div id="bar">
-        <div class="scene-tools">
-          <div class="task">
-            <svg><use href="#cube" /></svg>
-            <select id="task" aria-label="RoboTwin task">
-              <option value="lift_pot">Lift the pot</option>
-              <option value="stack_blocks_two">Stack blocks</option>
-            </select>
-            <svg><use href="#arrow" /></svg>
-          </div>
-          <button id="shuffleTask" class="square" title="Shuffle layout" aria-label="Shuffle layout">
-            <svg><use href="#shuffle" /></svg>
-          </button>
-          <button
-            id="reset"
-            class="square"
-            title="Reset this layout. Double-click the main view to reset just the camera."
-            aria-label="Reset layout"
-          >
-            <svg><use href="#reset-icon" /></svg>
-          </button>
-          <button
-            type="button"
-            id="copySkydive"
-            title="Copy the Skydive prompt for this task"
-            aria-label="Copy prompt"
-          >
-            <svg aria-hidden="true"><use href="#copy-icon" /></svg><span>Copy prompt</span>
-          </button>
-        </div>
-        <div class="coordinates" role="group" aria-label="Reference frame">
+        <div class="coordinates reference" role="group" aria-label="Reference frame">
           <button id="world" aria-pressed="true" title="Both arms use the same fixed axes">
             Base
           </button>
@@ -150,13 +156,11 @@ Third-party notices are in ../licenses/.
             />°</label
           >
         </div>
-        <button
-          id="sync"
-          aria-pressed="false"
-          title="Apply the same step to both arms from either panel. Press Esc to turn off sync."
-        >
-          <svg><use href="#link" /></svg>Sync
-        </button>
+        <div class="coupling coordinates" role="group" aria-label="Arm coordination">
+          <button id="independent" aria-pressed="true" title="Each panel moves its own arm">Separate</button>
+          <button id="sync" aria-pressed="false" title="Both arms follow the same step. Esc unlinks.">Sync</button>
+          <button id="mirror" aria-pressed="false" title="Reflect Base movements across the center. Esc unlinks.">Mirror</button>
+        </div>
       </div>
       <section id="panels" aria-label="End effector controls"></section>
     </main>
@@ -166,18 +170,21 @@ Third-party notices are in ../licenses/.
       <script src="../vendor/three.min.js"></script>
       <script src="../assets/wood.js"></script>
       <script src="../assets/panda-assets.js"></script>
-      <script src="../src/kinematics.js?v=2"></script>
+      <script src="../src/kinematics.js?v=4"></script>
       <script src="../vendor/mujoco.js"></script>
       <script src="../src/robot-shapes.js"></script>
-      <script src="physics.js?v=2"></script>
-      <script src="tasks.js?v=2"></script>
-      <script src="view.js?v=2"></script>
-      <script src="simulation.js?v=3"></script>
-      <script src="../src/skydive-prompt.js?v=4"></script>
+      <script src="../assets/ur5e-assets.js"></script>
+      <script src="ur5e.js"></script>
+      <script src="physics.js?v=3"></script>
+      <script src="tasks.js?v=3"></script>
+      <script src="view.js?v=3"></script>
+      <script src="score.js"></script>
+      <script src="simulation.js?v=4"></script>
+      <script src="../src/skydive-prompt.js?v=9"></script>
       <script src="../src/trial-log.js?v=2"></script>
       <script src="../src/run-download.js"></script>
-      <script src="../src/recording.js?v=9"></script>
-      <script src="ui.js?v=4"></script>
+      <script src="../src/recording.js?v=11"></script>
+      <script src="ui.js?v=5"></script>
     </template>
     <script src="../src/welcome.js?v=5"></script>
   </body>

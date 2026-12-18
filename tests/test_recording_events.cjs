@@ -14,6 +14,7 @@ require('../web/src/physics.js');
 require('../web/src/tasks.js');
 require('../web/src/simulation.js');
 require('../web/dual/tasks.js');
+require('../web/dual/ur5e.js');
 require('../web/dual/physics.js');
 require('../web/dual/simulation.js');
 
@@ -92,7 +93,7 @@ function expectEvents(...types) {
   assert.deepEqual(pair.before, start);
   assert.deepEqual(moved.state, result);
   assert.equal(pair.target.left.gripperMm, start.left.gripperMm - 20);
-  assert.equal(pair.target.right.jointsDeg.length, 7);
+  assert.equal(pair.target.right.jointsDeg.length, 6);
   assert.deepEqual(pair.target.right.delta, { eeMmDeg: ee, frame: 'world' });
   assert(result.right.tcp.positionMm[0] > start.right.tcp.positionMm[0] + 3);
   dual.reset();

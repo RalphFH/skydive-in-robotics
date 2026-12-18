@@ -31,6 +31,17 @@
       start: [0.405, 0.09, 0],
       goal: [0.56, -0.115, 0.012],
     },
+    {
+      id: 'push_t',
+      start: [.410, -.065, .0002],
+      goal: [.55, .115, 0],
+      yaw: 40 * rad,
+    },
+    {
+      id: 'drawer',
+      start: [.52, -.195, .0002],
+      goal: [.43, .16, 0],
+    },
   ].map(scene => ({ ...window.SkydiveTasks.find(task => task.id === scene.id), ...scene }));
   const vector = (a, n) => {
     if (

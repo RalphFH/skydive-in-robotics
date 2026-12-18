@@ -205,7 +205,8 @@
           '"><joint type="slide" axis="0 -1 0" range="0 ' +
           rail.travel +
           '" frictionloss=".32" damping="2.1"/>'
-        : 'pos="' + fmt(pos) + '" quat="' + fmt([w, x, y, z]) + '"><freejoint/>';
+        : 'pos="' + fmt(pos) + '" quat="' + fmt([w, x, y, z]) + '">' +
+          (mass === 0 ? '' : '<freejoint/>');
       return (
         '<body name="' +
         id +
@@ -312,7 +313,19 @@
       }
       return hit;
     }
-    const step = () => mj.mj_step(model, data);
+    // Inspect every substep, including moves that finish before the next paint.
+    const tile = bodies.get('tile');
+    let tileLifted = false;
+    const step = () => {
+      mj.mj_step(model, data);
+      if (tile === undefined || tileLifted) return;
+      const z = data.xpos[3 * tile + 2];
+      if (z <= .008) return;
+      const m = data.xmat, k = 9 * tile + 6;
+      const lowest = (x,w,d) => z + m[k]*x - Math.abs(m[k])*w - Math.abs(m[k+1])*d +
+        Math.min(0, m[k+2]*.028);
+      tileLifted = Math.min(lowest(-.04,.02,.07), lowest(.03,.05,.02)) > .008;
+    };
     const advance = (n) => {
       for (let i = 0; i < n; i++) step();
     };
@@ -364,6 +377,7 @@
       return { joints, left, right, width: clamp((left + right) * 1000, 0, 80) };
     };
     function reset() {
+      tileLifted = false;
       reference = null;
       velocity.fill(0);
       mj.mj_resetData(model, data);
@@ -437,6 +451,7 @@
       advance,
       paint,
       taskContacts,
+      tileLifted: () => tileLifted,
       belowTable,
       read,
       drive,

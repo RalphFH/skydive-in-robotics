@@ -672,7 +672,58 @@
         rigid(disc, 'stack_disc_' + i, [0.125, 0.091, 0.066, 0.053][i], parts);
       }
     }
+    function pushT() {
+      const enamel = surface(0x1367bd, .35, .08), ink = surface(0x075f62, .64);
+      const cream = surface(0xfff9da, .78);
+      target.rotation.z = config.yaw;
+      const parts = [];
+      for (const [x,w,d] of [[-.04,.04,.14],[.03,.10,.04]]) {
+        box(item, enamel, w, d, .028, x, 0, .014, .002);
+        parts.push(cuboid(w,d,.028,x));
+        // A flush, double-printed silhouette with an uninterrupted border.
+        for (const [pad,mat,z] of [[.018,ink,.00015],[.005,cream,.0003]]) {
+          const print = mesh(target, new T.PlaneGeometry(w+pad,d+pad), mat, x,0,z);
+          print.castShadow = false;
+        }
+      }
+      // Cover the internal seam at the joint of the two rectangles.
+      mesh(target,new T.PlaneGeometry(.025,.045),cream,-.02,0,.0004).castShadow = false;
+      for (const y of [-.049,.049]) cylinder(item, cream, .005, .0004, -.04, y, .028);
+      rigid(item,'tile',.14,parts,.48);
+    }
+
+    function drawer() {
+      const red = surface(0xe04432,.43), blue = surface(0x176882,.46);
+      const slate = surface(0x153b4a,.6), brass = surface(0xf4b750,.34,.25);
+      box(item, red, .042,.042,.042,0,0,.021,.003);
+      rigid(item, 'parcel', .066, [cuboid(.042,.042,.042)]);
+      // The cabinet is fixed to the bench. The drawer is a child with a real
+      // Y slide joint. Its floor, walls and external pull all make contact.
+      const tray = group(scene, gx, gy, .006);
+      const cabinet = [], moving = [];
+      function board(parent, mat, w,d,h,x,y,z) {
+        box(parent, mat,w,d,h,x,y,z,.0018);
+        (parent === tray ? moving : cabinet).push(cuboid(w,d,h,x,y,z));
+      }
+      board(target, oak,.202,.17,.012,0,0,.090);
+      board(target, slate,.176,.010,.084,0,.079,.042);
+      for (const sign of [-1,1]) board(target, blue,.012,.166,.084,sign*.094,0,.042);
+      board(tray,oak,.166,.138,.009,0,0,.0045);
+      for (const sign of [-1,1]) board(tray,oak,.009,.120,.045,sign*.0785,0,.0315);
+      board(tray,oak,.166,.009,.045,0,.0645,.0315);
+      board(tray,blue,.170,.010,.068,0,-.065,.034);
+      board(tray,slate,.018,.100,.012,0,-.120,.021);
+      board(tray,brass,.052,.024,.048,0,-.170,.051);
+      rigid(target,'cabinet',0,cabinet);
+      rigid(tray,'tray',.26,moving,.65,{parent:'cabinet',pos:[0,0,.006],travel:.145});
+    }
     switch (config.id) {
+      case 'push_t':
+        pushT();
+        break;
+      case 'drawer':
+        drawer();
+        break;
       case 'block':
         blocks();
         break;

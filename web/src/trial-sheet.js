@@ -17,6 +17,8 @@
     'number', 'text',
   ];
   const placement = {
+    push_t: 'The blue T must match the outline and angle without lifting. Leave lift fields blank.',
+    drawer: 'The cube must stay inside the shut drawer after the gripper moves clear.',
     block: 'The entire base of the red block must fit on the A pad.',
     ring: 'After release, the blue ring must stay around the orange peg.',
     can: 'After release, the yellow can must rest inside the teal basket.',
@@ -34,6 +36,10 @@
         el.type = field;
         if (field === 'number') el.min = '0';
         if (i === 5) el.step = 'any';
+      }
+      if (current.id === 'push_t') {
+        if (i === 1 || i === 2) el.disabled = true;
+        if (i === 4) el.add(new Option('Lifted T', 'Lifted T'));
       }
       el.setAttribute('aria-label', headings[i]);
       tr.insertCell().append(el);
@@ -55,6 +61,10 @@
       for (const [condition, liftedFirst, liftedEver, , result] of entries) {
         if (condition !== observation || result === '—' || result === 'Invalid start') continue;
         valid++;
+        if (current.id === 'push_t') {
+          if (result !== 'Unsure') complete.push(result === 'Placed');
+          continue;
+        }
         if (result === 'No action') {
           first.push(false);
           complete.push(false);
@@ -65,7 +75,8 @@
         else if (result === 'Placed' && liftedEver === 'Yes') complete.push(true);
       }
       byId('summary-' + id).textContent =
-        valid + (valid === 1 ? ' trial' : ' trials') + ' · Lift on first try ' + ratio(first) +
+        valid + (valid === 1 ? ' trial' : ' trials') +
+        (current.id === 'push_t' ? '' : ' · Lift on first try ' + ratio(first)) +
         ' · Completed ' + ratio(complete);
     }
   }
@@ -77,6 +88,7 @@
     if (current) sheets.set(current.id, [...tbody.rows]);
     current = window.SkydiveTasks.find(task => task.id === picker.value);
     byId('goal').textContent = current.instruction.replace(/\.$/, '') + '.';
+    byId('liftHelp').hidden = current.id === 'push_t';
     byId('placement').textContent = placement[current.id];
     tbody.replaceChildren(...(sheets.get(current.id) || []));
     if (!tbody.rows.length) observations.forEach(addRow);

@@ -8,9 +8,11 @@ const { pathToFileURL } = require('node:url');
 global.window = global;
 global.document = { baseURI: pathToFileURL(require.resolve('../web/vendor/mujoco.js')).href };
 const T = (global.THREE = require('../web/vendor/three.min.js'));
-const K = require('../web/src/kinematics.js');
+require('../web/src/kinematics.js');
 require('../web/vendor/mujoco.js');
 require('../web/src/robot-shapes.js');
+require('../web/dual/ur5e.js');
+const K = global.UR5eKinematics;
 require('../web/dual/physics.js');
 require('../web/dual/tasks.js');
 

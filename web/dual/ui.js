@@ -6,7 +6,7 @@
   const axes = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'];
   const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
   let api,
-    linked = false,
+    linked = false, mirrored = false,
     frame = 'world',
     timer;
   function warn(error) {
@@ -86,12 +86,14 @@
     const seen = new Set();
     for (const part of batch) {
       for (const side of linked ? sides : [part.side]) {
-        const key = side + ':' + part.code;
+        // Reflect a translation in X, and an axial rotation in Y and Z.
+        const flip = mirrored && side !== part.side && [0,4,5].includes(part.axis);
+        const key = side + ':' + (flip ? axes[part.axis] + (part.value < 0 ? '+' : '-') : part.code);
         if (seen.has(key)) continue;
         seen.add(key);
         const cmd = (commands[side] ??= { frame, ee: [0, 0, 0, 0, 0, 0] });
         if (part.axis !== undefined) {
-          cmd.ee[part.axis] += part.value * (part.axis < 3 ? mm() : deg());
+          cmd.ee[part.axis] += (flip ? -1 : 1) * part.value * (part.axis < 3 ? mm() : deg());
         } else {
           const opening = state[side].gripperMm;
           const target =
@@ -225,6 +227,7 @@
   }
   function render(state) {
     $('task').value = state.sceneId;
+    if ($('goal').textContent !== state.instruction) $('goal').textContent = state.instruction;
     $('task').title = state.instruction;
     for (const side of sides) {
       const width = state[side].gripperMm;
@@ -236,11 +239,14 @@
       if (out.value !== width.toFixed(1)) out.value = width.toFixed(1);
     }
   }
-  function sync(on) {
+  function sync(on, mirror = false) {
     stop();
     linked = on;
-    SkydiveRecorder.event('sync', { linked });
-    pressed($('sync'), on);
+    mirrored = mirror;
+    SkydiveRecorder.event('sync', { linked, mirrored });
+    pressed($('independent'), !linked);
+    pressed($('sync'), linked && !mirrored);
+    pressed($('mirror'), mirrored);
     document.body.classList.toggle('linked', on);
   }
   function change(fn) {
@@ -249,19 +255,24 @@
     run(fn);
     render(api.getState());
   }
-  $('sync').onclick = () => sync(!linked);
+  $('independent').onclick = () => sync(false);
+  $('sync').onclick = () => sync(!linked || mirrored);
+  $('mirror').onclick = () => sync(!mirrored, !mirrored);
+  $('back').onclick = e => {
+    if (SkydiveRecorder.active) { e.preventDefault(); warn('Finish your recording first.'); }
+  };
   window.SkydivePrompt.bind($('copySkydive'), () => {
     const coordinates =
       frame === 'world'
-        ? 'Base is selected. Both arms share the same fixed axes.'
+        ? 'Base is selected. In the global view +X goes right, +Y goes away and +Z goes up.'
         : 'Tool is selected. Each arm moves along its own gripper axes.';
     return [
       'Complete “' + $('task').selectedOptions[0].text + '” in the dual-arm simulator.',
       api.getState().instruction,
-      'Use only the main and wrist cameras. Adjust the step sizes and use the Move, Rotate and gripper controls on screen.',
+      'Use only the fixed global and two wrist views and the on-screen arm, gripper and step controls.',
       coordinates,
-      'Sync is ' + (linked ? 'on' : 'off') + '. Toggle it as needed. When on, either panel controls both arms together.',
-      'Do not reset, shuffle the layout, inspect source code or call an API.',
+      'Coordination starts in ' + (mirrored ? 'Mirror' : linked ? 'Sync' : 'Separate') + '. Separate controls each arm independently. Sync applies the same command to both. In Base, Mirror reflects X, Ry and Rz for the opposite arm. Press Esc to unlink.',
+      'You have 4 minutes from the first arm or gripper command. Stop when the result appears. Do not reset, shuffle, change task, inspect source code or call an API.',
       'Report the outcome from the camera views and mention any uncertainty.',
     ].join(' ');
   });
@@ -269,6 +280,8 @@
     $(key).onclick = () => {
       stop();
       frame = key;
+      if (mirrored && key === 'tool') sync(false);
+      $('mirror').disabled = key === 'tool';
       SkydiveRecorder.event('frame', { frame });
       for (const k of ['world', 'tool']) pressed($(k), k === key);
     };
@@ -287,11 +300,21 @@
   }
   document.querySelector('main').inert = true;
   (async () => {
-    api = window.createDualSimulation(await window.loadPhysicsEngine(), render, fatal);
+    const [mj] = await Promise.all([window.loadPhysicsEngine(), window.loadDualMeshes()]);
+    api = window.createDualSimulation(mj, render, fatal, reason => {
+      stop();
+      if (!SkydiveRecorder.outcome(reason)) warn(reason === 'success' ? 'Task complete' : 'Task failed · Object fell off the table');
+    });
     window.skydive = api;
-    SkydiveRecorder.bind($('copySkydive'), api.getState, () => ({
-      arms: 2, depth: 'off', frame, linked, translationMm: mm(), rotationDeg: deg(),
-    }));
+    const record = SkydiveRecorder.bind($('copySkydive'), api.getState, () => ({
+      arms: 2, robot: 'UR5e', gripper: 'parallel-80mm', observation: 'RGB',
+      fixedCameras: true, cameras: ['global','leftWrist','rightWrist'], layout: api.layout,
+      globalView: { position: [0,-.60,.88], target: [0,0,.08], verticalFovDeg: 42 },
+      depth: 'off', frame, linked, mirrored, translationMm: mm(), rotationDeg: deg(),
+    }), stop, mode => {
+      $('task').disabled = $('shuffleTask').disabled = mode !== 'idle';
+    });
+    $('back').after(record);
     $('busy').hidden = true;
     document.querySelector('main').inert = false;
   })().catch(fatal);

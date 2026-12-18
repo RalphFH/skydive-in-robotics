@@ -1,33 +1,33 @@
-# Dual-arm guide · 双臂仿真指南
+# Dual UR5e · 双臂仿真指南
 
-[Lift the pot · 双臂抬锅](https://619lyz.github.io/skydive-in-robotics/dual/) · [Stack two blocks · 积木堆叠](https://619lyz.github.io/skydive-in-robotics/dual/?task=stack_blocks_two)
+Open **Dual UR5e** in the [task picker](../web/trials.html), or load [the simulator](../web/dual/index.html) directly. Both UR5e arms use six revolute joints and the project's 80 mm parallel gripper. Grasping depends on contact and friction in one MuJoCo world. No object attaches to the hand automatically.
 
-Choose **双臂仿真** on the home page. For offline use, keep the `web/` directory intact and open [`web/dual/index.html`](../web/dual/index.html). Two Franka Panda arms share a MuJoCo scene. The main view shows both arms, and each wrist camera shows one grasp.
+两台 UR5e 对向安装在桌面左右两侧，基座相距 1.296 m。全局 RGB 相机位于两臂之间的高位，世界坐标为 (0, −0.60, 0.88) m，朝向 (0, 0, 0.08) m。俯角为 53.1°，垂直视场为 42°。两个腕机分别固定在左右夹爪上，垂直视场均为 84°。三路画面同时显示，实验过程中无法拖动或缩放视角。
 
-在首页选择「双臂仿真」。离线使用时，保留完整的 `web/` 目录，打开 `web/dual/index.html`。两台 Franka Panda 共用一个 MuJoCo 场景。用主视角观察双臂配合，用左右腕相机检查各自的抓取位置。
+## Tasks · 任务
 
-## First lift · 第一次抬锅
+| Task | 场景参数 | 成功条件 |
+| --- | --- | --- |
+| Lift the pot | `?task=lift_pot` | 双手四指共同夹持，锅底离桌至少 80 mm，保持水平。 |
+| Carry the pot | `?task=carry_pot` | 在起始侧双手抬锅至少 80 mm，夹持着移至圆垫上方，放下并张开双爪。锅底需水平落在桌面，中心偏差不超过 32 mm。 |
+| Stack blocks | `?task=stack_blocks_two` | 分别夹起两块积木，红块完整放在标记内，绿块在红块上方保持接触，松开双爪。 |
+| Swap blocks | `?task=swap_blocks` | 两块积木都要被夹起过，最后红块在右侧红框、绿块在左侧绿框内，松开双爪。中间两个灰框可作中转区，顺序不限。 |
 
-The default practice layout places each gripper above a handle. 初始练习布局中，两只夹爪分别位于两侧锅柄上方。
+Append the scene parameter to `web/dual/index.html` to start from a particular task. The initial lifts, contacts and final arrangement are checked inside the simulator. The final condition must hold for two seconds with less than 2 mm of drift and 3° of rotation.
 
-1. Keep **世界系** (world), select **20 mm** and enable **双臂同步** (sync). 保持「世界系」，选 **20 mm**，开启「双臂同步」。
-2. On either panel, tap **Z−** six times, then **闭合** (close). 在任一侧点 **Z− 六次**，再点「闭合」。
-3. Check both wrist views. With a handle between each pair of fingers, both openings should read about **36 mm**. Tap **Z+** six times and check that the pot clears the table and stays level. 从腕相机确认两侧都夹住锅柄，开度各约 **36 mm**。点 **Z+ 六次**，观察锅底是否离桌、锅身是否保持水平。
-
-For **积木堆叠**, place the red block inside the four corner marks, stack the green block on top, then open both grippers. 做「积木堆叠」时，先把红色积木放在桌面四角标记内，再把绿色积木叠在上面，松开双爪。
+从左上角选择任务，按 **Copy Instrument** 复制本轮指令。点 **Record**，共享仿真标签页。看到 **Waiting** 后把指令交给 Skydive。首条有效动作开始录制，稳定达标、必要物体跌落至桌下或满 4 分钟自动停录，结束 Skydive 仍需手动操作。**Download** 一次保存 MP4 和 JSON。录制日志包含任务、布局种子、机位、联动设置及两臂的指令和反馈。联动一次只计一条指令。停录后保留现场，用 **Reset** 手动重置。
 
 ## Controls · 操控
 
-Each end effector (EEF) is a parallel gripper. Its tool center point (TCP) lies between the fingers. 每条臂的末端执行器（EEF）是平行夹爪，工具中心点（TCP）位于两指之间。
-
-| Control · 控件 | English | 中文 |
+| Mode | Behavior | 用法 |
 | --- | --- | --- |
-| L / R · 双臂同步 | The arms start independent. Sync sends the same increment or gripper command to both. Press Esc to unlink. | 默认独立控制。同步后，任一侧的增量和夹爪指令都会发给双臂。按 Esc 取消同步。 |
-| X, Y, Z · Rx, Ry, Rz | Translate the TCP or rotate about it. Steps start at 5 mm and 1°. Pick a preset or type a value and press Enter. Hold ± to repeat. Touchscreens support multiple buttons at once. | 平移 TCP 或绕 TCP 旋转。默认步长为 5 mm 和 1°。点选步长，或输入数值后按回车。长按 ± 连续操作，触屏支持同时按多个按钮。 |
-| 世界系 · World | Both arms share fixed axes. In the initial view, +X points right, +Y away from you and +Z up. | 两臂共用固定坐标轴。初始视角下，+X 向右，+Y 朝画面深处，+Z 向上。 |
-| 工具系 · Tool | Each gripper follows its own axes. At startup, the two tool +X axes point in opposite directions. | 各臂沿自身夹爪坐标轴运动。初始姿态下，两臂工具系的 +X 方向相反。 |
-| 闭合 / 张开 · Gripper | Close, open or adjust the gap by 1 mm with ±. The readout shows the measured gap. | 点击闭合、张开，或用 ± 每次微调 1 mm。数字显示实测开度。 |
-| 主视角 · Camera | Drag to orbit, Shift-drag to pan, scroll to zoom and double-click to reset the camera. The control axes stay fixed relative to the selected frame. | 拖动旋转视角，按住 Shift 拖动平移，滚轮缩放，双击复位。切换视角不改变控制坐标系。 |
+| Separate | Each panel controls one robot. | 默认独立操作，适合分头对准、堆叠和换位。 |
+| Sync | Either panel sends both arms the same command. | 同步开合、升降和搬运。在 Base 下沿相同的世界坐标方向运动。 |
+| Mirror | In Base, the opposite arm reverses X, Ry and Rz. | 两臂相向或背向运动，保持其余分量和夹爪指令一致。切换到 Tool 会退出镜像。 |
+
+In **Base**, +X points right, +Y away from the camera and +Z up. In **Tool**, each arm uses its own gripper axes. Steps start at 5 mm and 1°. Hold a button to repeat. Press **Esc** to unlink.
+
+练习抬锅时，使用默认布局，选择 **Base**、**20 mm** 和 **Sync**。在任意侧点六次 **Z−**，再点 **Close**。两侧开度都应接近 36 mm。点六次 **Z+**，观察锅底离桌并保持水平。该操作仅用于手动检查，复制给模型的指令不包含动作序列。
 
 ## Browser API · 网页接口
 
@@ -69,6 +69,10 @@ Each arm uses inverse kinematics. Contact and friction determine the grasp. Chec
 
 两臂分别求解逆运动学，抓取取决于接触和摩擦。请从画面检查滑动和碰撞。接口不提供物体位姿、接触标志或任务分数。做纯视觉测试时，只向智能体开放屏幕与输入权限。
 
-The tasks adapt RoboTwin 2.0 [Lift Pot](https://robotwin-platform.github.io/doc/tasks/lift_pot.html) and [Stack Blocks Two](https://robotwin-platform.github.io/doc/tasks/stack_blocks_two.html) using the [upstream layout rules](https://github.com/RoboTwin-Platform/RoboTwin/tree/11702113eb0ef07d57222e2de88770d020b925c5/envs) under the [MIT license](../web/licenses/RoboTwin-LICENSE.txt). This browser simulation uses its own geometry, camera poses, base placement, physics and random sequence. The pot and lid form one rigid body. Results apply to this simulator only.
+The original two tasks adapt RoboTwin 2.0 [Lift Pot](https://robotwin-platform.github.io/doc/tasks/lift_pot.html) and [Stack Blocks Two](https://robotwin-platform.github.io/doc/tasks/stack_blocks_two.html) using the [upstream layout rules](https://github.com/RoboTwin-Platform/RoboTwin/tree/11702113eb0ef07d57222e2de88770d020b925c5/envs) under the [MIT license](../web/licenses/RoboTwin-LICENSE.txt). This browser simulation uses its own geometry, camera poses, base placement, physics and random sequence. The pot and lid form one rigid body. Results apply to this simulator only.
 
-两项任务参考 RoboTwin 2.0 的抬锅、积木堆叠及布局采样规则，沿用上游 MIT 许可。网页版使用自建几何体、相机与基座布局、物理参数和随机序列。锅盖与锅身为同一刚体。实验结果仅适用于本仿真环境。
+原有两项任务参考 RoboTwin 2.0 的抬锅、积木堆叠及布局采样规则，沿用上游 MIT 许可。网页版使用自建几何体、相机与基座布局、物理参数和随机序列。锅盖与锅身为同一刚体。实验结果仅适用于本仿真环境。
+
+The arm geometry, inertial parameters and collision proxies derive from [MuJoCo Menagerie UR5e](https://github.com/google-deepmind/mujoco_menagerie/tree/c78175e250ba36b0c131b8886bdce64eb77bb22a/universal_robots_ur5e) under its [BSD license](../web/licenses/ur5e-LICENSE.txt). Rebuild the bundled visual meshes with `python3 tools/pack_ur5e.py /path/to/universal_robots_ur5e` from the repository root. The gripper uses the [Panda hand](../web/licenses/panda-LICENSE.txt). The mount, position controllers, camera poses and contact settings are specific to this simulation.
+
+[Embodied First Exam 的 RoboDojo](https://www.embodied-first-exam.ai/suite/robodojo-real/) 提供了推 T 与积木换位的任务参考。这里使用自建几何体和判定规则，结果仅适用于本仿真。可运行 `node tests/test_dual_tasks.cjs` 与 `node tests/test_advanced_tasks.cjs` 验证默认布局，脚本走仿真指令接口，不调用模型。

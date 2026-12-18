@@ -3,7 +3,7 @@
   'use strict';
   let current, button, getState, settings, captureToken, onAutoStop, onModeChange, readGrasp;
   const limitMs = 4 * 60 * 1000;
-  const outcomes = new Set(['success', 'item-fell', 'target-fell']);
+  const outcomes = new Set(['success', 'item-fell', 'target-fell', 'tile-lifted']);
   const elapsed = run => Math.round(performance.now() - run.armed);
   function shortTime(ms) {
     if (ms === null) return 'Not detected';
@@ -68,6 +68,7 @@
     const notes = {
       success: 'Recording stopped automatically. ',
       'item-fell': 'The object fell off the table. Recording stopped automatically. ',
+      'tile-lifted': 'The T left the table. Recording stopped automatically. ',
       'target-fell': 'The destination fell off the table. Recording stopped automatically. ',
       timeout: 'The four-minute limit was reached. Recording stopped automatically. ',
       'sharing-ended': 'Tab sharing ended. ',
@@ -171,7 +172,7 @@
     if (ms >= run.deadline && (outcomes.has(reason) || reason === 'manual')) reason = 'timeout';
     const scored = outcomes.has(reason) || reason === 'timeout';
     if (scored && (!run.started || run.recorder.state !== 'recording' ||
-        run.track.readyState !== 'live' || run.arms !== 1)) return false;
+        run.track.readyState !== 'live')) return false;
     run.report = run.log.finish(ms, reason, getState());
     if (run.started && readGrasp) run.report.grasp = readGrasp();
     if (scored) {
@@ -213,7 +214,6 @@
       return;
     }
     const controlSettings = settings();
-    run.arms = controlSettings.arms;
     run.log.command(ms, read, action, controlSettings);
     run.startMs = ms;
     try {
@@ -224,7 +224,7 @@
       finish(run, 'error');
       return;
     }
-    if (run.arms === 1) run.deadline = ms + limitMs;
+    run.deadline = ms + limitMs;
     tick(run);
     return true; // Only the command that started the recording resets the task checker.
   }

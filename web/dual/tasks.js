@@ -63,7 +63,8 @@
   }
 
   function create(scene, id, seed = 0) {
-    if (!['lift_pot', 'stack_blocks_two'].includes(id)) throw new RangeError('Unknown dual-arm task.');
+    if (!['lift_pot', 'stack_blocks_two', 'carry_pot', 'swap_blocks'].includes(id))
+      throw new RangeError('Unknown dual-arm task.');
     if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)
       throw new RangeError('Layout ID must be an unsigned 32-bit integer.');
     const random = seed ? sample(seed) : null;
@@ -113,11 +114,12 @@
       return node;
     }
 
-    if (id === 'lift_pot') {
+    const carry = id === 'carry_pot', swap = id === 'swap_blocks';
+    if (id === 'lift_pot' || carry) {
       // The original 060_kitchenpot meshes are replaced by one closed enamel
       // pot. Its handle axis is X by construction (no asset-frame yaw offset).
       const x = random ? random(-0.05, 0.05) : 0;
-      const y = random ? random(-0.05, 0.05) : 0;
+      const y = carry ? -.11 + (random ? random(-.025, .025) : 0) : random ? random(-0.05, 0.05) : 0;
       const yaw = random ? random(-Math.PI / 8, Math.PI / 8) : 0;
       const shapes = [
         drum(5, 117, 10, 5),
@@ -129,6 +131,14 @@
         slab(0, 0, 165, 75, 18, 12, 0.5),
       ];
       const pot = rigid('pot', [x, y, 0.001], yaw, 0.33, shapes);
+      if (carry) {
+        // Printed trivet. It has no mass or invisible collision walls.
+        for (const [r, outer] of [[0, .151], [.156, .162]]) {
+          const mark = mesh(root, new T.RingGeometry(r, outer, 96),
+            material(r ? 0x234a58 : 0xf7f4e6, .85), 0, 150, .2);
+          mark.castShadow = false;
+        }
+      }
       const teal = material(0x097e80, 0.26, 0.14);
       const lid = material(0x149496, 0.23, 0.12);
       const steel = material(0xdbe6eb, 0.26, 0.6);
@@ -205,7 +215,9 @@
       }
     } else {
       const white = material(0xfff8df, 0.62);
-      const poses = blockPoses(random);
+      const poses = swap ? [-1, 1].map(sign => [
+        sign * .2, random ? random(-.022, .022) : 0, 0,
+      ]) : blockPoses(random);
       poses.forEach(([x, y, yaw], i) => {
         const block = rigid(i ? 'green' : 'red', [x, y, 0.026], yaw, 0.082, [
           slab(0, 0, 0, 50, 50, 50),
@@ -228,18 +240,30 @@
           }
         }
       });
-      // Printed alignment guide for the demonstration target, never a collider.
-      const ink = material(0x285468, 0.8);
-      for (const a of [-1, 1])
-        for (const b of [-1, 1]) {
-          for (const [x, y, w, d] of [
-            [a * 33, -130 + b * 42, 22, 4],
-            [a * 42, -130 + b * 33, 4, 22],
-          ]) {
-            const mark = mesh(root, new T.PlaneGeometry(...mm(w, d)), ink, x, y, 0.15);
+      if (swap) {
+        // Two colored homes and two neutral staging locations, all flush paint.
+        for (const [x, y, color] of [[-200,0,0x088458], [200,0,0xce352c], [0,-130,0x526271], [0,130,0x526271]]) {
+          const ink = material(color, .7);
+          for (const sign of [-1,1]) for (const [dx,dy,w,h] of
+            [[sign*43,0,5,91],[0,sign*43,81,5]]) {
+            const mark = mesh(root, new T.PlaneGeometry(...mm(w,h)), ink, x+dx, y+dy, .2);
             mark.castShadow = false;
           }
         }
+      } else {
+        // Printed alignment guide for the demonstration target, never a collider.
+        const ink = material(0x285468, 0.8);
+        for (const a of [-1, 1])
+          for (const b of [-1, 1]) {
+            for (const [x, y, w, d] of [
+              [a * 33, -130 + b * 42, 22, 4],
+              [a * 42, -130 + b * 33, 4, 22],
+            ]) {
+              const mark = mesh(root, new T.PlaneGeometry(...mm(w, d)), ink, x, y, 0.15);
+              mark.castShadow = false;
+            }
+          }
+      }
     }
     function dispose() {
       scene.remove(root);

@@ -31,6 +31,13 @@
   function pairedPrompt(sceneId, instruction, depth) {
     const views = depth === 'rgb-only' ? cameras.trim() : cameras + 'If depth maps are visible, ' + denseCue;
     if (sceneId === 'block') return [blockTask, views, limits, blockLimit].join('\n');
+    if (sceneId === 'push_t' || sceneId === 'drawer') {
+      const check = sceneId === 'push_t'
+        ? 'Match the shape and orientation on the table. Lifting the T fails the task.'
+        : 'Use the brass handle. The cube must stay inside after the drawer is shut.';
+      return ['Operate the single-arm simulator. ' + instruction + '. ' + check,
+        trialControls, views, limits, trialTime + 'Report the final result from the views.'].join('\n');
+    }
     const task = 'Operate the single-arm simulator. ' + instruction + '. ' +
       'Grasp and lift the object, release it at the target, then raise the gripper. ' + trialControls;
     const outcome = outcomes[sceneId] ?? 'Report whether you lifted the object and where it landed after release.';
@@ -67,6 +74,8 @@
       if (depth === 'xyz')
         lines.push('ΔXYZ gives the offset from the gripper center to the selected surface in millimeters along the Base axes.');
     }
+    if (sceneId === 'push_t' || sceneId === 'drawer')
+      return [...lines, 'Use only camera views and on-screen controls. Move clear and report the result.', limits].join('\n');
     lines.push('Use only the two camera views and on-screen controls. Wait for the views to update after each action. ' +
       'After closing the gripper, lift slightly to check that the object moves with it. ' +
       'After releasing the object and raising the gripper, check both views and report the result.', limits);

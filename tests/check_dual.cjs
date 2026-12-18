@@ -55,6 +55,7 @@ const motion = (id) => '[data-motion="' + id + '"]';
       'sceneId',
     ]);
     for (const side of ['left', 'right']) {
+      assert.equal(home[side].jointsDeg.length, 6);
       assert.deepEqual(Object.keys(home[side]).sort(), ['gripperMm', 'jointsDeg', 'tcp']);
       assert.deepEqual(Object.keys(home[side].tcp).sort(), ['positionMm', 'quaternion']);
     }
@@ -72,7 +73,7 @@ const motion = (id) => '[data-motion="' + id + '"]';
     await p.mouse.down();
     await p.mouse.move(550, 280, { steps: 4 });
     await p.mouse.up();
-    assert(await p.evaluate(() => skydive.capture('main') !== window.firstView));
+    assert(await p.evaluate(() => skydive.capture('main') === window.firstView));
     near(delta(home, await state(), 'left', 0), 0);
     await p.dblclick('#mainView');
     const a = await step({ left: { ee: [10, 0, 0, 0, 0, 0], gripper: -10 } });
@@ -109,7 +110,7 @@ const motion = (id) => '[data-motion="' + id + '"]';
     assert.equal(rejected.revision, turned.revision);
     near(delta(turned, rejected, 'left', 2), 0);
     console.log(
-      'PASS cameras, orbit, left/right separation, world/tool IK, rotation, combined action, validation',
+      'PASS cameras, fixed global, left/right separation, world/tool IK, rotation, combined action, validation',
     );
     await reset();
     await p.fill('#mm', '3.5');
@@ -145,6 +146,14 @@ const motion = (id) => '[data-motion="' + id + '"]';
     for (const side of ['left', 'right']) near(delta(held, await state(), side, 1), 0);
     assert.equal(await p.locator('.held').count(), 0);
     console.log('PASS custom step and two simultaneous long presses with release');
+    await p.click('#reset');
+    await p.click('#translation [data-step="20"]');
+    await p.click('#mirror');
+    await p.click(motion('left-X+'));
+    await paint();
+    const mirrored = await state();
+    near(delta(home, mirrored, 'left', 0), 20);
+    near(delta(home, mirrored, 'right', 0), -20);
     await p.click('#reset');
     await p.click('#sync');
     await p.keyboard.press('Escape');

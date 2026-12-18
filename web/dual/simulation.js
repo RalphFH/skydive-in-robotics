@@ -2,7 +2,7 @@
  * unrotated base frame. The controller only reads joint and finger feedback. */
 (function (root) {
   'use strict';
-  const K = root.PandaKinematics,
+  const K = root.UR5eKinematics,
     T = root.THREE;
   const sides = ['left', 'right'];
   const bases = {
@@ -11,7 +11,9 @@
   };
   const table = [1.68, 1];
   const tasks = {
-    lift_pot: 'Grasp one handle with each gripper and lift the pot off the table, keeping it level.',
+    lift_pot: 'Grip both handles and hold the pot level at least 80 mm above the table.',
+    carry_pot: 'Lift the pot 80 mm by both handles, carry it over the white circle and set it down. Open both grippers.',
+    swap_blocks: 'Exchange the two blocks so each matches its colored outline. Release both.',
     stack_blocks_two: 'Place the red block inside the marked area, stack the green block on top and open both grippers.',
   };
   const number = (x) => Math.round(x * 1e6) / 1e6 || 0;
@@ -98,11 +100,11 @@
     }
   }
 
-  root.createDualSimulation = function (mj, onState, onError) {
+  root.createDualSimulation = function (mj, onState, onError, onOutcome) {
     const view = root.createDualView({ bases, table });
     let physics,
       props,
-      task,
+      task, seed,
       last,
       lag = 0,
       serial = 0,
@@ -113,10 +115,19 @@
       for (const side of sides) result[side] = feedback(side, physics.read(side)).sensed;
       return result;
     };
-    function sync(force = false) {
+    let score = null, attempted = false, recorded = false;
+    function sync(force = false, elapsed = 0) {
       const readings = sides.map((side) => physics.read(side));
       const observed = readings.flatMap((s) => [...s.joints, s.left, s.right]);
       const propMoved = physics.paint();
+      if (recorded && !root.SkydiveRecorder?.active) score = null;
+      if (score) {
+        const result = score(elapsed);
+        if (result) {
+          score = null;
+          onOutcome(result);
+        }
+      }
       if (!force && previous && observed.every((v, i) => Math.abs(v - previous[i]) < 1e-6)) {
         if (propMoved) view.invalidate();
         return;
@@ -158,11 +169,16 @@
       props = next;
       physics = nextPhysics;
       task = name;
+      seed = layout;
+      attempted = recorded = false;
+      score = null;
       return commit(true);
     }
     const reset = () => {
       notifyRecorder((recorder) => recorder.interrupt('reset'));
       physics.reset();
+      attempted = recorded = false;
+      score = null;
       return commit(true);
     };
     function step(action) {
@@ -173,6 +189,7 @@
         goals[side] = plan(side, action[side], physics.read(side));
       }
       // One linked gesture yields one event, in the original coordinate frame.
+      let started = false;
       notifyRecorder((recorder) => {
         const targets = {};
         for (const [side, { q, gap }] of Object.entries(goals)) {
@@ -187,8 +204,13 @@
           if (gripper !== undefined) target.delta.gripperMm = gripper;
           targets[side] = target;
         }
-        recorder.command(getState, targets);
+        started = recorder.command(getState, targets) === true;
       });
+      if (onOutcome && (!attempted || started)) {
+        recorded = started;
+        attempted = true;
+        score = root.createDualScorer(task, props.props, physics);
+      }
       physics.drive(goals);
       return commit();
     }
@@ -210,7 +232,7 @@
         if (n) {
           physics.advance(n);
           lag -= n * physics.dt;
-          sync();
+          sync(false, n * physics.dt);
         }
         view.draw();
       } catch (e) {
@@ -243,6 +265,7 @@
       selectScene,
       randomize: () => selectScene(task, crypto.getRandomValues(new Uint32Array(1))[0] || 1),
       listScenes: () => Object.entries(tasks).map(([id, instruction]) => ({ id, instruction })),
+      get layout() { return seed; },
       resetView: view.home,
     });
   };

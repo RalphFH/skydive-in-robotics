@@ -97,4 +97,5 @@ for (const { id, instruction } of window.SkydiveTasks) {
     }
   }
 }
-console.log('PASS controls, frame, legacy probes, RGB and RGB + Depth prompts for five tasks');
+assert.doesNotMatch(single({ ...block, sceneId: 'push_t', instruction: 'Push the T' }, paired), /grasp and lift/i);
+console.log('PASS controls, frame, legacy probes, RGB and RGB + Depth prompts for seven tasks');

@@ -1,10 +1,9 @@
-/* Franka mesh and studio helpers adapted from Skydive in Robotics, MIT. */
+/* UR5e pair with parallel hands. Lighting adapted from Skydive in Robotics, MIT. */
 (function () {
   'use strict';
   const T = THREE,
-    { PI, sin, cos } = Math;
-  const vec = (...args) => new T.Vector3(...args),
-    rad = PI / 180;
+    { PI } = Math;
+  const vec = (...args) => new T.Vector3(...args);
   const up = vec(0, 0, 1);
   const put = (parent, child, x = 0, y = 0, z = 0) => {
     child.position.set(x, y, z);
@@ -130,8 +129,34 @@
     return map.texture;
   }
 
+  // Geometry is unpacked once, from the local bundle. No network request.
+  let linkMeshes;
+  window.loadDualMeshes = async () => {
+    const [parts, encoded] = window.UR5eMeshData;
+    const raw = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const buffer = await new Response(stream).arrayBuffer();
+    linkMeshes = {};
+    let offset = 0;
+    for (const [index, material, n, bytes] of parts) {
+      const data = new Int16Array(buffer, offset, n * 6);
+      const positions = new Float32Array(n * 3), normals = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
+        positions[i*3+j] = data[i*6+j] / 50000;
+        normals[i*3+j] = data[i*6+3+j] / 32767;
+      }
+      const indices = new Uint16Array(buffer, offset + n*12, (bytes-n*12)/2);
+      (linkMeshes['link' + index] ??= []).push({ material, positions, normals, indices });
+      offset += bytes;
+    }
+    delete window.UR5eMeshData;
+  };
+
   function robot(scene) {
     const materials = {
+      urblue: surface(0x78b4db, .34, .14),
+      jointgray: surface(0x83919d, .36, .45),
+      linkgray: surface(0xd5dce2, .31, .55),
       white: surface(0xf6f8fc, 0.32, 0.09),
       off_white: surface(0xd8dee5, 0.41, 0.12),
       black: surface(0x20232b, 0.33, 0.39),
@@ -140,7 +165,7 @@
     };
     function body(name) {
       const g = group(scene);
-      for (const part of PandaAssets[name]) {
+      for (const part of linkMeshes[name] ?? PandaAssets[name]) {
         const geometry = new T.BufferGeometry();
         geometry.setAttribute('position', new T.BufferAttribute(part.positions, 3));
         geometry.setAttribute('normal', new T.BufferAttribute(part.normals, 3));
@@ -149,12 +174,12 @@
       }
       return g;
     }
-    const links = Array.from({ length: 8 }, (_, i) => body('link' + i));
+    const links = Array.from({ length: 7 }, (_, i) => body('link' + i));
     return { links, hand: body('hand'), left: body('finger'), right: body('finger') };
   }
 
   // A single WebGL context renders three actual cameras. The two wrist
-  // transforms are fixed on the hands, independent of the orbit camera.
+  // transforms are fixed on the hands, independent of the head camera.
   window.createDualView = function ({ bases, table }) {
     const main = document.querySelector('#mainView');
     const renderer = new T.WebGLRenderer({
@@ -250,14 +275,12 @@
         ctx: canvas.getContext('2d', { alpha: false }),
       };
     }
-    const orbit = new T.PerspectiveCamera(33, 1, 0.015, 30);
-    const centre = vec();
-    let yaw, elevation, zoom, distance, drag;
+    // Head camera on the midline, looking toward +Y. No user orbit or zoom.
+    const head = new T.PerspectiveCamera(42, 1.6, .01, 8);
     function home() {
-      yaw = -PI / 2;
-      elevation = 0.43;
-      zoom = 1;
-      centre.set(0, 0, 0.323);
+      head.position.set(0, -.60, .88);
+      head.up.copy(up);
+      head.lookAt(0, 0, .08);
       dirty = true;
     }
     home();
@@ -291,88 +314,33 @@
       if (!W || !H) return;
       dirty = false;
       const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1950000 / (W * H)));
-      const w = Math.round(W * ratio),
-        h = Math.round(H * ratio);
+      const units = Math.max(1, Math.floor(Math.min(W/8, H/5) * ratio));
+      const w = units * 8, h = units * 5;
       if (w !== main.width || h !== main.height) renderer.setSize(w, h, false);
       if (shadows) {
         renderer.shadowMap.needsUpdate = true;
         shadows = false;
       }
       for (const { cam, canvas, ctx } of Object.values(cameras)) {
-        const aspect = canvas.clientWidth / (canvas.clientHeight || 1);
-        if (!aspect) continue;
-        const sw = Math.min(
-          w,
-          Math.floor(h * aspect),
-          Math.max(520, Math.round(canvas.clientWidth * ratio)),
-        );
-        const sh = Math.max(1, Math.round(sw / aspect));
+        const wristUnits = Math.min(units, Math.max(65, Math.floor(canvas.clientWidth * ratio / 8)));
+        const sw = 8 * wristUnits, sh = 5 * wristUnits;
         if (canvas.width !== sw || canvas.height !== sh) {
           canvas.width = sw;
           canvas.height = sh;
         }
-        cam.aspect = sw / sh;
-        cam.fov = Math.min(
-          105,
-          (2 * Math.atan(Math.tan(42 * rad) * Math.max(1, 1.46 / cam.aspect))) / rad,
-        );
+        cam.aspect = 1.6;
         cam.updateProjectionMatrix();
         renderer.setViewport(0, 0, sw, sh);
         renderer.render(scene, cam);
         ctx.drawImage(main, 0, h - sh, sw, sh, 0, 0, sw, sh);
       }
-      orbit.aspect = w / h;
-      distance = Math.max(1.74, 3.17 / orbit.aspect) * zoom;
-      orbit.position
-        .set(cos(elevation) * cos(yaw), cos(elevation) * sin(yaw), sin(elevation))
-        .multiplyScalar(distance)
-        .add(centre);
-      orbit.up.copy(up);
-      orbit.lookAt(centre);
-      orbit.updateProjectionMatrix();
       renderer.setViewport(0, 0, w, h);
-      renderer.render(scene, orbit);
+      renderer.render(scene, head);
     }
     const resize = new ResizeObserver(() => {
       dirty = true;
     });
     for (const c of [main, cameras.left.canvas, cameras.right.canvas]) resize.observe(c);
-    main.addEventListener('pointerdown', (e) => {
-      if (drag || ![0, 2].includes(e.button)) return;
-      main.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, id: e.pointerId, pan: e.shiftKey || e.button === 2 };
-    });
-    main.addEventListener('pointermove', (e) => {
-      if (drag?.id !== e.pointerId) return;
-      const dx = e.clientX - drag.x,
-        dy = e.clientY - drag.y;
-      if (drag.pan)
-        centre.addScaledVector(
-          vec(-dx, dy, 0).applyQuaternion(orbit.quaternion),
-          distance * 0.00092,
-        );
-      else {
-        yaw -= dx * 0.006;
-        elevation = T.MathUtils.clamp(elevation + dy * 0.006, 0.03, 1.52);
-      }
-      drag.x = e.clientX;
-      drag.y = e.clientY;
-      dirty = true;
-    });
-    main.addEventListener('lostpointercapture', (e) => {
-      if (drag?.id === e.pointerId) drag = null;
-    });
-    main.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        zoom = T.MathUtils.clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.27, 2.7);
-        dirty = true;
-      },
-      { passive: false },
-    );
-    main.addEventListener('contextmenu', (e) => e.preventDefault());
-    main.addEventListener('dblclick', home);
     const frames = { main, leftWrist: cameras.left.canvas, rightWrist: cameras.right.canvas };
     function capture(camera) {
       if (!Object.hasOwn(frames, camera))

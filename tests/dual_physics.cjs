@@ -5,9 +5,11 @@ const { pathToFileURL } = require('node:url');
 global.window = global;
 global.document = { baseURI: pathToFileURL(require.resolve('../web/vendor/mujoco.js')).href };
 const T = require('../web/vendor/three.min.js');
-const K = require('../web/src/kinematics.js');
+require('../web/src/kinematics.js');
 require('../web/vendor/mujoco.js');
 require('../web/src/robot-shapes.js');
+require('../web/dual/ur5e.js');
+const K = global.UR5eKinematics;
 require('../web/dual/physics.js');
 
 const bases = {
@@ -26,7 +28,7 @@ const prop = (pos, mass, shapes) => ({
 const box = (pos, size) => ({ type: 'box', size, pos });
 function bench(mj, props, run) {
   const sim = buildDualPhysics(mj, { bases, table: [1.68, 1], props });
-  // Symmetric commands are expressed in the local frame of each Panda.
+  // Symmetric commands are expressed in the local frame of each UR5e.
   const tcp = (side) => K.fk(sim.read(side).joints).tcp.p;
   const goto = (x, z) => {
     const goals = {};

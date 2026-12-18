@@ -84,7 +84,7 @@ main {
   min-height: 574px;
   padding: var(--gap);
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto clamp(222px, 28.5vh, 330px);
+  grid-template-rows: auto minmax(0, 1fr) auto clamp(222px, 28.5vh, 330px);
   gap: var(--gap);
 }
 .feeds {
@@ -111,13 +111,8 @@ canvas {
   position: absolute;
   inset: 0;
 }
-#mainView {
-  cursor: grab;
-  touch-action: none;
-}
-#mainView:active {
-  cursor: grabbing;
-}
+canvas { object-fit: contain; }
+.feed { background: #eef0f3; }
 .left {
   --arm: #215de2;
   --pale: #eaf1ff;
@@ -185,8 +180,16 @@ canvas {
   font-size: 13px;
   white-space: nowrap;
 }
-.scene-tools {
-  gap: 6px;
+.scene-tools { gap: 8px; min-width: 0; }
+#back { display: grid; place-items: center; width: 35px; height: 35px; background: white;
+  text-decoration: none; color: #282d38; font: 25px/1 var(--ui-font); border-radius: 50%; }
+#goal { flex: 1; font-size: 14px; color: #464b55; text-align: right; margin: 0 6px; text-wrap: balance; }
+.dual-model { margin-left: 10px; font-weight: 600; white-space: nowrap; }
+button:disabled, select:disabled { opacity: .55; cursor: default; }
+@media (max-width: 1230px) { .dual-model { display: none; } }
+@media (max-width: 960px) {
+  .scene-tools { flex-wrap: wrap; }
+  #goal { flex-basis: 100%; text-align: left; font-size: 13px; }
 }
 .task {
   position: relative;
@@ -223,7 +226,7 @@ canvas {
   color: var(--blue);
   border-color: #d6e3ff;
 }
-@media (min-width: 1091px) and (max-width: 1360px), (max-width: 820px) {
+@media (max-width: 720px) {
   #copySkydive {
     width: 35px;
     padding: 0;
@@ -275,7 +278,7 @@ canvas {
   border-color: #b5c9ef;
 }
 .step button[aria-pressed='true'],
-#sync[aria-pressed='true'] {
+.coupling button[aria-pressed='true'] {
   background: var(--blue);
   border-color: var(--blue);
   color: #fff;
@@ -306,10 +309,7 @@ canvas {
   background: var(--wash);
   color: var(--blue);
 }
-#sync {
-  height: 36px;
-  padding: 0 13px;
-}
+.coupling button { min-width: 55px; }
 #panels {
   min-height: 0;
   display: grid;
@@ -522,19 +522,15 @@ body.linked .panel {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px 12px;
   }
-  .scene-tools {
-    grid-row: 1;
+
+  .reference {
     grid-column: 1/3;
+    grid-row: 1;
     justify-self: start;
   }
-  .coordinates {
-    grid-column: 3;
+  .coupling {
     grid-row: 1;
-    justify-self: end;
-  }
-  #sync {
-    grid-row: 1;
-    grid-column: 4;
+    grid-column: 3/5;
     justify-self: end;
   }
   .step {
@@ -550,7 +546,7 @@ body.linked .panel {
   }
   main {
     min-height: 630px;
-    grid-template-rows: minmax(0, 1fr) auto clamp(204px, 27vh, 255px);
+    grid-template-rows: auto minmax(0, 1fr) auto clamp(204px, 27vh, 255px);
   }
   .panel {
     padding: 11px;
@@ -589,7 +585,7 @@ body.linked .panel {
   main {
     height: auto;
     min-height: 100dvh;
-    grid-template-rows: clamp(355px, 96vw, 610px) auto auto;
+    grid-template-rows: auto clamp(355px, 96vw, 610px) auto auto;
   }
   .feeds {
     grid-template-columns: 1fr 1fr;

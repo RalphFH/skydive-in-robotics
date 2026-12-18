@@ -112,7 +112,7 @@ const url = (path) => new URL(path, home).href;
     assert.deepEqual(await page.locator('input[name="depth"] + span').allTextContents(), observations);
     const tasks = await page.locator('#tasks input').evaluateAll(
       inputs => inputs.map(input => [input.value, input.nextElementSibling.textContent]));
-    assert.equal(tasks.length, 5);
+    assert.equal(tasks.length, 7);
     assert.equal(await page.evaluate(() => typeof window.skydive), 'undefined');
     await page.click('input[value="ring"] + span');
     await page.click('input[value="wrist"] + span');

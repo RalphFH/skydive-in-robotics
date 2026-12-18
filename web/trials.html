@@ -12,6 +12,7 @@
   <header>
     <p>Skydive <span>/</span> Franka Panda</p>
     <nav>
+      <a href="dual/index.html">Dual UR5e</a>
       <a href="camera-study.html">Camera study</a>
       <a id="log" href="trial-log.html" target="_blank" rel="noopener">Trial log
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
@@ -55,14 +56,14 @@
     <ol>
       <li>Choose a task and keep the same camera order for RGB and RGB + Depth. The front camera is fixed. The wrist camera follows the gripper.</li>
       <li>Enter Focus and select Copy Instrument at the top left to copy the Skydive prompt. Select Record and share the simulation tab. When you see Waiting, send the prompt to a new Skydive session.</li>
-      <li>The first valid arm or gripper command starts the recording and the four-minute timer. After the gripper lifts the object, releases it at the goal and moves away, the simulation checks for two seconds of stability.</li>
-      <li>Recording stops automatically on success, when the object or its destination falls off the table, or when time runs out. End the Skydive session separately and select Download once to save the MP4 and JSON log together.</li>
+      <li>The first valid arm or gripper command starts the recording and the four-minute timer. Complete the task and move the gripper clear. The simulation checks for two seconds of stability.</li>
+      <li>Recording stops automatically on success, when the object or its destination falls off the table, if the T is lifted, or when time runs out. End the Skydive session separately and select Download once to save the MP4 and JSON log together.</li>
       <li>Close the results and select Reset to repeat a task. The two menus beside Reset let you switch tasks and observations in Focus. A different task starts fresh with the same camera order and observation. Copy the new instructions before selecting Record.</li>
       <li>Use the back arrow or Esc to return here. Keep the trial log open in its own tab and export each task before closing it.</li>
     </ol>
   </details>
 </main>
-<script src="src/tasks.js"></script>
+<script src="src/tasks.js?v=2"></script>
 <script src="src/trials.js?v=4"></script>
 </body>
 </html>

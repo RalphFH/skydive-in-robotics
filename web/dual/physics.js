@@ -1,91 +1,24 @@
-/* Two Franka arms and all dynamic objects in the same MuJoCo world.
- * Panda dynamics and collision conventions follow Skydive's single-arm model.
+/* Two UR5e arms and all dynamic objects in the same MuJoCo world.
+ * Each flange carries the same parallel gripper as the single-arm model.
  * The only equality constraints pair the two sliding fingers on each hand.
  */
 (function () {
   'use strict';
-  const K = window.PandaKinematics;
+  const K = window.UR5eKinematics, armModel = window.UR5e;
+  const dof = K.limits.length;
   const sides = ['left', 'right'];
   const dt = 0.002;
   // Arm bodies and drives are emitted in the same order. Each arm contributes
-  // seven hinges and two finger slides before the free-body poses.
+  // six hinges and two finger slides before the free-body poses.
   const offset = (side) => {
     if (side === 'left') return 0;
-    if (side === 'right') return 9;
+    if (side === 'right') return dof + 2;
     throw new RangeError('Unknown arm.');
   };
   const fmt = (a) => Array.from(a, (x) => Number(x.toPrecision(10))).join(' ');
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const pairs = (xs) => xs.map((x) => x * 0.5);
-  const armBase = [
-    [
-      [0, 0, 0.333],
-      [1, 0, 0, 0],
-    ],
-    [
-      [0, 0, 0],
-      [1, -1, 0, 0],
-    ],
-    [
-      [0, -0.316, 0],
-      [1, 1, 0, 0],
-    ],
-    [
-      [0.0825, 0, 0],
-      [1, 1, 0, 0],
-    ],
-    [
-      [-0.0825, 0.384, 0],
-      [1, -1, 0, 0],
-    ],
-    [
-      [0, 0, 0],
-      [1, 1, 0, 0],
-    ],
-    [
-      [0.088, 0, 0],
-      [1, 1, 0, 0],
-    ],
-  ];
-  // Link inertia tensors from MuJoCo Menagerie's Panda. See licenses/panda-*.
-  const inertia = [
-    [
-      4.970684,
-      [0.003875, 0.002081, -0.04762],
-      [0.70337, 0.70661, 0.009117, -0.000139, 0.006772, 0.019169],
-    ],
-    [
-      0.646926,
-      [-0.003141, -0.02872, 0.003495],
-      [0.007962, 0.02811, 0.025995, -0.003925, 0.010254, 0.000704],
-    ],
-    [
-      3.228604,
-      [0.027518, 0.039252, -0.066502],
-      [0.037242, 0.036155, 0.01083, -0.004761, -0.011396, -0.012805],
-    ],
-    [
-      3.587895,
-      [-0.05317, 0.104419, 0.027454],
-      [0.025853, 0.019552, 0.028323, 0.007796, -0.001332, 0.008641],
-    ],
-    [
-      1.225946,
-      [-0.011953, 0.041065, -0.038437],
-      [0.035549, 0.029474, 0.008627, -0.002117, -0.004037, 0.000229],
-    ],
-    [
-      1.666555,
-      [0.060149, -0.014117, -0.010517],
-      [0.001964, 0.004354, 0.005433, 0.000109, -0.001158, 0.000341],
-    ],
-    [
-      0.735522,
-      [0.010517, -0.004252, 0.061597],
-      [0.012516, 0.010027, 0.004815, -0.000428, -0.001196, -0.000741],
-    ],
-  ];
-
+  const wxyz = ([x,y,z,w]) => fmt([w,x,y,z]);
   function modelText({ bases, table, props }) {
     const meshes = [],
       shapeCache = new Map(),
@@ -119,7 +52,7 @@
       const other = side === 'left' ? 8 : 2;
       const body = (key) => {
         const mask = 1 | other | (key === 'link0' || key === 'link1' ? 0 : 4);
-        return window.robotShapes[key]
+        return (armModel.shapes[key] || window.robotShapes[key])
           .map((s) => {
             const contact = s.pad
               ? `priority="2" condim="6" friction="${fmt(s.friction)}" solref=".005 1"`
@@ -129,22 +62,22 @@
           .join('');
       };
       let xml = `<body name="${side}_base" pos="${fmt(pos)}" euler="0 0 ${yaw}">${body('link0')}`;
-      for (let i = 0; i < 7; i++) {
-        const [p, q] = armBase[i],
-          [m, cm, I] = inertia[i];
+      for (let i = 0; i < dof; i++) {
+        const [p, q] = armModel.offsets[i],
+          [m, cm, I] = armModel.inertia[i];
         const name = side + '_J' + (i + 1);
-        const kp = [16000, 20000, 12000, 13500, 5000, 5300, 3600][i];
-        const kd = [270, 400, 180, 215, 59, 65, 48][i];
-        const limit = i < 4 ? 87 : 12;
-        xml += `<body name="${side}_link${i + 1}" gravcomp="1" pos="${fmt(p)}" quat="${fmt(q)}">
-          <inertial mass="${m}" pos="${fmt(cm)}" fullinertia="${fmt(I)}"/>
-          <joint name="${name}" axis="0 0 1" armature=".12" range="${fmt(K.limits[i])}"/>
+        const kp = [16000, 20000, 12000, 5000, 4800, 3600][i];
+        const kd = [300, 430, 210, 70, 64, 48][i];
+        const limit = i < 3 ? 150 : 28;
+        xml += `<body name="${side}_link${i + 1}" gravcomp="1" pos="${fmt(p)}" quat="${wxyz(q)}">
+          <inertial mass="${m}" pos="${fmt(cm)}" diaginertia="${fmt(I)}"/>
+          <joint name="${name}" axis="${fmt(armModel.axes[i])}" armature=".1" range="${fmt(K.limits[i])}"/>
           ${body('link' + (i + 1))}`;
         drives.push(
           `<position joint="${name}" kp="${kp}" kv="${kd}" forcerange="-${limit} ${limit}"/>`,
         );
       }
-      xml += `<body name="${side}_hand" gravcomp="1" pos="0 0 .107" quat=".92387953251 0 0 -.38268343237">
+      xml += `<body name="${side}_hand" gravcomp="1" pos="${fmt(armModel.mount.p)}" quat="${wxyz(armModel.mount.q)}">
         <inertial mass=".73" pos="-.01 0 .03" diaginertia=".001 .0025 .0017"/>${body('hand')}`;
       for (const finger of sides) {
         const name = side + '_' + finger;
@@ -158,7 +91,7 @@
       pairsOfFingers.push(
         `<joint joint1="${side}_left" joint2="${side}_right" polycoef="0 1 0 0 0" solref=".005 1"/>`,
       );
-      return xml + '</body>'.repeat(9);
+      return xml + '</body>'.repeat(dof + 2);
     }
     const [width, depth] = table;
     const bench = geom(
@@ -201,6 +134,32 @@
       node: p.node,
       index: mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, 'prop' + i),
     }));
+    const bodyId = name => mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, name);
+    const fingers = ['left_left','left_right','right_left','right_right'].map(bodyId);
+    const geomBody = model.geom_bodyid.slice(), geomType = model.geom_contype.slice();
+    // Scoring is a separate reader. No object state enters step() or the GUI.
+    function contacts() {
+      const hits = objects.map(() => ({ pads: 0, arm: false, support: false, other: false }));
+      const count = data.ncon, list = data.contact;
+      try {
+        for (let i = 0; i < count; i++) {
+          const c = list.get(i);
+          try {
+            if (c.exclude || c.dist > 0) continue;
+            for (const [k, o] of objects.entries()) {
+              const g = geomBody[c.geom1] === o.index ? c.geom2 : geomBody[c.geom2] === o.index ? c.geom1 : -1;
+              if (g < 0) continue;
+              const pad = fingers.indexOf(geomBody[g]);
+              if (pad >= 0) hits[k].pads |= 1 << pad;
+              if (geomType[g] & 10) hits[k].arm = true;
+              if (geomType[g] & 4) hits[k].support = true;
+              if (geomType[g] & 1) hits[k].other = true;
+            }
+          } finally { c.delete(); }
+        }
+      } finally { list.delete(); }
+      return hits;
+    }
     const advance = (n) => {
       for (let k = 0; k < n; k++) mj.mj_step(model, data);
     };
@@ -208,8 +167,8 @@
       const j = offset(side),
         q = data.qpos;
       const joints = K.limits.map(([lo, hi], i) => clamp(q[j + i], lo, hi));
-      const left = clamp(q[j + 7], 0, 0.04),
-        right = clamp(q[j + 8], 0, 0.04);
+      const left = clamp(q[j + dof], 0, 0.04),
+        right = clamp(q[j + dof + 1], 0, 0.04);
       if (!joints.every(Number.isFinite) || !Number.isFinite(left + right))
         throw new Error('Invalid physics state. Reset the scene to continue.');
       return { joints, left, right, width: clamp((left + right) * 1000, 0, 80) };
@@ -265,18 +224,18 @@
         }
         if (q == null) continue;
         if (
-          q.length !== 7 ||
+          q.length !== dof ||
           K.limits.some(
             ([lo, hi], i) => !Number.isFinite(q[i]) || q[i] < lo - 1e-8 || q[i] > hi + 1e-8,
           )
         )
           throw new RangeError('Target exceeds the joint limits.');
-        const start = Array.from(data.ctrl.subarray(j, j + 7));
+        const start = Array.from(data.ctrl.subarray(j, j + dof));
         const delta = start.map((v, i) => q[i] - v);
         distance = Math.max(distance, ...delta.map(Math.abs));
         ramps.push({ j, start, delta });
       }
-      for (const { j, target } of jaws) data.ctrl[j + 7] = data.ctrl[j + 8] = target;
+      for (const { j, target } of jaws) data.ctrl[j + dof] = data.ctrl[j + dof + 1] = target;
       const duration = Math.max(0.025, (1.5 * distance) / 0.8, Math.sqrt((6 * distance) / 8));
       const count = ramps.length ? Math.ceil(duration / dt) : 0;
       let elapsed = 0;
@@ -285,7 +244,7 @@
           u = t * t * (3 - 2 * t);
         const ctrl = data.ctrl;
         for (const { j, start, delta } of ramps) {
-          for (let i = 0; i < 7; i++) ctrl[j + i] = start[i] + delta[i] * u;
+          for (let i = 0; i < dof; i++) ctrl[j + i] = start[i] + delta[i] * u;
         }
         mj.mj_step(model, data);
         // Joint tracking errors alone stop a blocked synchronized motion.
@@ -296,7 +255,7 @@
             start.some((_, i) => Math.abs(ctrl[j + i] - q[j + i]) > 0.045),
           )
         ) {
-          for (const { j } of ramps) ctrl.set(q.subarray(j, j + 7), j);
+          for (const { j } of ramps) ctrl.set(q.subarray(j, j + dof), j);
           break;
         }
       }
@@ -307,6 +266,6 @@
       model.delete();
     }
     reset();
-    return { read, drive, advance, paint, reset, dispose, dt };
+    return { read, drive, advance, paint, reset, dispose, dt, contacts };
   };
 })();

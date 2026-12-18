@@ -30,4 +30,16 @@ window.SkydiveTasks = [
     ref: 'LIBERO-Spatial 06',
     instruction: 'Move the black bowl from the white ramekin to the white plate',
   },
+  {
+    id: 'push_t',
+    title: 'Push T',
+    ref: 'Contact manipulation',
+    instruction: 'Push the blue T into the angled outline without lifting it, then move clear',
+  },
+  {
+    id: 'drawer',
+    title: 'Pack the drawer',
+    ref: 'Articulated storage',
+    instruction: 'Pull out the drawer, place the red cube inside, then close the drawer and raise the gripper',
+  },
 ];

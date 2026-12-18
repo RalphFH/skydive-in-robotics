@@ -60,12 +60,12 @@ def check_planes(images, tcp_z):
 def run():
     original = call("getState")["sceneId"]
     try:
-        for scene in ("spatial03", "spatial06", "can", "ring"):
+        for scene in ("spatial03", "spatial06", "can", "ring", "push_t", "drawer"):
             call("selectScene", scene)
             observe(scene)
         call("selectScene", "block")
         images, z = observe("block")
-        print("通过  五个场景的双相机 RGB-D 尺寸、内参及解码")
+        print("通过  七个场景的双相机 RGB-D 尺寸、内参及解码")
         check_planes(images, z)
         call("moveEE", [0, 0, 20, 0, 0, 0], "world")
         raised, new_z = observe("block")

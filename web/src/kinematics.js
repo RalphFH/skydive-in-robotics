@@ -1,10 +1,14 @@
 // Panda geometric model. Distances in metres, angles in radians, quaternions [x,y,z,w].
 // Fixed body transforms and limits follow the Franka Emika Panda in MuJoCo Menagerie:
 // https://github.com/google-deepmind/mujoco_menagerie/blob/main/franka_emika_panda/panda.xml
-(function (root) {
+(function (root, build) {
+  root.createArmKinematics = build;
+  root.PandaKinematics = build({});
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.PandaKinematics;
+})(typeof window === 'undefined' ? globalThis : window, function (arm) {
   'use strict';
 
-  const limits = Object.freeze(
+  const limits = arm.limits ?? Object.freeze(
     [
       [-2.8973, 2.8973],
       [-1.7628, 1.7628],
@@ -15,13 +19,14 @@
       [-2.8973, 2.8973],
     ].map((pair) => Object.freeze(pair)),
   );
-  const home = Object.freeze([0, -8, 0, -145, 0, 137, 45].map((a) => (a * Math.PI) / 180));
+  const home = arm.home ?? Object.freeze([0, -8, 0, -145, 0, 137, 45].map((a) => (a * Math.PI) / 180));
+  const dof = limits.length;
 
   const identity = [0, 0, 0, 1];
   const h = Math.SQRT1_2;
   const rx90 = [h, 0, 0, h],
     rxMinus90 = [-h, 0, 0, h];
-  const offsets = [
+  const offsets = arm.offsets ?? [
     [[0, 0, 0.333], identity],
     [[0, 0, 0], rxMinus90],
     [[0, -0.316, 0], rx90],
@@ -80,11 +85,13 @@
 
   function forward(q, width, tool) {
     const links = [{ p: [0, 0, 0], q: identity.slice() }];
-    for (let i = 0; i < 7; ++i) {
+    for (let i = 0; i < dof; ++i) {
       const [translation, tilt] = offsets[i];
-      links.push(transform(links[i], translation, multiply(tilt, rz(q[i]))));
+      const axis = arm.axes?.[i];
+      const turn = axis ? axis.map(v => v * Math.sin(q[i]/2)).concat(Math.cos(q[i]/2)) : rz(q[i]);
+      links.push(transform(links[i], translation, multiply(tilt, turn)));
     }
-    const hand = transform(links[7], [0, 0, 0.107], rz(-Math.PI / 4));
+    const hand = transform(links[dof], arm.mount?.p ?? [0, 0, 0.107], arm.mount?.q ?? rz(-Math.PI / 4));
     const tcp = transform(hand, tool.p, tool.q);
     const left = transform(hand, [0, width / 2, 0.0584]);
     const right = transform(hand, [0, -width / 2, 0.0584], [0, 0, 1, 0]);
@@ -95,7 +102,7 @@
     if (!Number.isFinite(width) || width < 0 || width > 0.08) {
       throw new RangeError('Gripper width must be in [0, 0.08] m');
     }
-    return forward(vector(q, 7, 'Joints'), width, calibration(tcpInHand));
+    return forward(vector(q, dof, 'Joints'), width, calibration(tcpInHand));
   }
 
   // Use the shortest orientation residual, expressed in the base frame.
@@ -140,15 +147,15 @@
     return b;
   }
 
-  // Geometric Jacobian columns use each revolute joint's absolute z-axis.
+  // Geometric Jacobian columns use each revolute joint's axis in the base frame.
   // At a stop, pin the constrained joint and solve for the remaining joints.
   function update(model, q, e, damping) {
-    const columns = model.links.slice(1).map((link) => {
-      const axis = rotate(link.q, [0, 0, 1]);
+    const columns = model.links.slice(1).map((link, i) => {
+      const axis = rotate(link.q, arm.axes?.[i] ?? [0, 0, 1]);
       return combine(cross(axis, difference(model.tcp.p, link.p)), axis);
     });
-    const dq = Array(7).fill(0);
-    const free = [0, 1, 2, 3, 4, 5, 6];
+    const dq = Array(dof).fill(0);
+    const free = limits.map((_, i) => i);
     while (free.length) {
       const A = free.map((i) =>
         free.map((j) => dot(columns[i], columns[j]) + (i === j ? damping * damping : 0)),
@@ -178,7 +185,7 @@
 
   function ik(seed, pose, tcpInHand) {
     const tool = calibration(tcpInHand);
-    let q = vector(seed, 7, 'Joints');
+    let q = vector(seed, dof, 'Joints');
     if (q.some((a, i) => a < limits[i][0] - 1e-9 || a > limits[i][1] + 1e-9)) {
       throw new RangeError('IK seed lies outside joint limits');
     }
@@ -243,7 +250,7 @@
   // Output is an IK candidate only. This is not a timed robot trajectory.
   function solveIncrement(measuredRad, deltaMmDeg, frame = 'world', tcpInHand) {
     const rad = Math.PI / 180;
-    let angles = vector(measuredRad, 7, 'Joints');
+    let angles = vector(measuredRad, dof, 'Joints');
     const d = vector(deltaMmDeg, 6, 'Delta').map((x, i) => (i < 3 ? x / 1000 : x * rad));
     const distance = Math.hypot(...d.slice(0, 3)),
       angle = Math.hypot(...d.slice(3));
@@ -267,6 +274,5 @@
     return angles;
   }
 
-  root.PandaKinematics = Object.freeze({ home, limits, fk, ik, step, solveIncrement });
-  if (typeof module !== 'undefined' && module.exports) module.exports = root.PandaKinematics;
-})(typeof window === 'undefined' ? globalThis : window);
+  return Object.freeze({ home, limits, fk, ik, step, solveIncrement });
+});

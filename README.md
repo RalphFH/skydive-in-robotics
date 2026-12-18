@@ -1,6 +1,8 @@
 # Skydive in Robotics
 
-> **单臂观测对照 · RGB and depth**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从五个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB** 或 **RGB + Depth**，点击 **Enter Focus**。
+> **单臂观测对照 · RGB and depth**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从七个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB** 或 **RGB + Depth**，点击 **Enter Focus**。
+>
+> **[Dual UR5e](docs/dual.md)**　从选择页右上角进入双臂实验。两台六关节 UR5e 配备平行夹爪，支持独立控制、同向联动和镜像联动，使用三路 RGB。
 >
 > **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument**，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后将指令发给 Skydive。首条有效的机械臂或夹爪指令触发录像和计时。任务成功、指定物体或放置目标掉下桌、满 4 分钟均会自动停录。请手动停止 Skydive，点击一次 **Download** 保存 MP4 和 JSON。
 >
@@ -32,13 +34,11 @@ Use a computer for the simulator. Phones show a desktop recommendation and a lin
 
 Both simulators run MuJoCo locally in WebAssembly. Three.js renders the camera views. You can operate the arms yourself or start Skydive separately. 浏览器在本地运行 MuJoCo 仿真，Three.js 渲染相机画面。可以自己操作，也可以单独启动 Skydive 来测试。
 
-### [Dual arms · 双臂仿真](https://619lyz.github.io/skydive-in-robotics/dual/)
+### [Dual UR5e · 双臂仿真](web/dual/index.html)
 
-Select **双臂仿真** to [lift a pot](https://619lyz.github.io/skydive-in-robotics/dual/) or [stack two blocks](https://619lyz.github.io/skydive-in-robotics/dual/?task=stack_blocks_two). Watch both arms in the main view and each gripper in its own wrist view. The arms start independent. Enable **双臂同步** to move them together. Press Esc to unlink them.
+Choose **Dual UR5e** in the task picker. Both UR5e arms share a tabletop. Use the fixed global view and two wrist cameras to lift a pot, carry it to a trivet, stack blocks or swap their positions. Control each arm separately or use **Sync** and **Mirror**. [Controls, scoring and browser API](docs/dual.md)
 
-点击「双臂仿真」，选择双臂抬锅或积木堆叠。用主视角观察双臂配合，用左右腕相机分别对准夹爪。默认独立控制，开启「双臂同步」后可同时移动或开合，按 Esc 取消同步。[操作示例与 JavaScript 接口 · Dual-arm guide](docs/dual.md)
-
-[![Two Panda arms holding a pot by its handles · 双臂夹住两侧锅柄抬锅](docs/dual-preview.png)](https://619lyz.github.io/skydive-in-robotics/dual/)
+从任务选择页点 **Dual UR5e**。抬锅、搬锅、堆叠和积木换位都使用固定俯视主相机与左右腕机。左右臂可独立操作、同向联动或镜像联动。[控制、判定与接口](docs/dual.md)
 
 ### [Single arm · 单臂仿真](https://619lyz.github.io/skydive-in-robotics/#sim)
 
@@ -55,9 +55,9 @@ In this branch, **Single arm** on the home page opens the trial picker. For manu
 
 ### [Single-arm focus mode · 单臂简约模式](https://619lyz.github.io/skydive-in-robotics/#focus)
 
-All five single-arm tasks use a fixed front camera at 38.9° and a wrist camera that follows the gripper. **RGB + Depth** shows depth along each camera’s optical axis.
+All seven single-arm tasks use a fixed front camera at 38.9° and a wrist camera that follows the gripper. **RGB + Depth** shows depth along each camera’s optical axis.
 
-五个单臂任务都使用固定的正面相机 **Front 38.9°** 和随夹爪移动的腕相机。**RGB + Depth** 显示各相机的光轴深度。
+七个单臂任务都使用固定的正面相机 **Front 38.9°** 和随夹爪移动的腕相机。**RGB + Depth** 显示各相机的光轴深度。
 
 In Focus, the two menus beside **Reset** show the current task and observation. Choosing a different task loads its starting scene and keeps the observation and camera order. Changing only the observation leaves the scene in place. Use **Copy Instrument** again after either change. Both menus lock when you select **Record** and unlock when recording ends. To repeat the same task, save your files, close the results and select **Reset**.
 
@@ -75,9 +75,9 @@ Grasping depends on contact and friction. For a screen-only trial, limit the age
 
 ### Single-arm trials and recording · 单臂判定与录制
 
-All five tasks check for a two-finger lift, correct placement, release and retreat. The object and its destination must stay stable for two seconds to complete the task.
+Five placement tasks check for a two-finger lift, correct placement, release and retreat. **Push T** requires sliding and rotating a tile without lifting it. **Pack the drawer** requires opening the drawer, loading the cube and closing it. The object and its destination must stay stable for two seconds to complete the task.
 
-五个单臂任务都会检查双指夹起、正确放置、松手和撤离。物体和目标容器或底座连续稳定 2 秒后即[判定成功](docs/depth.zh-CN.md#单臂成功判定)。
+**Push T** 要求贴桌推移并旋转对位，**Pack the drawer** 要求拉开抽屉、放入红方块、关上并撤离。原有五个单臂任务检查双指夹起、正确放置、松手和撤离。物体和目标容器或底座连续稳定 2 秒后即[判定成功](docs/depth.zh-CN.md#单臂成功判定)。
 
 The first valid arm or gripper command starts recording and a four-minute timer. Recording stops automatically on success, if the object or its destination falls off the table, or when time runs out. You can retry if the object lands back on the table. End Skydive separately and select **Download** once to save the MP4 and JSON together.
 
@@ -99,9 +99,9 @@ With static files, a browser that supports MP4 recording offers a directory pick
 
 ## Scope · 实验范围
 
-This is an independent simulation project. Two single-arm tasks follow the goals of [LIBERO-Spatial 03 and 06](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/master/libero/libero/benchmark/libero_suite_task_map.py). The scenes, camera setup and initial states are custom. Three single-arm tasks are original. The [two dual-arm tasks](docs/dual.md) adapt RoboTwin 2.0 layouts to MuJoCo. Results are specific to this simulator.
+This is an independent simulation project. Two single-arm tasks follow the goals of [LIBERO-Spatial 03 and 06](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/master/libero/libero/benchmark/libero_suite_task_map.py). The scenes, camera setup and initial states are custom. The [dual-arm tasks](docs/dual.md) extend the RoboTwin-inspired layouts with a coordinated carry and a block exchange. Push T and Swap blocks take inspiration from [RoboDojo](https://www.embodied-first-exam.ai/suite/robodojo-real/). Results are specific to this simulator.
 
-这是独立开发的仿真项目。两项单臂任务参考 LIBERO-Spatial 第 3、6 项的目标，场景、相机和初始状态由本项目重建。另有三项自定义单臂任务。双臂任务参考 RoboTwin 2.0 的布局，在 MuJoCo 中重建。测试结果仅适用于本项目。项目只控制模拟机械臂。
+这是独立开发的仿真项目。两项单臂任务参考 LIBERO-Spatial 第 3、6 项的目标，场景、相机和初始状态由本项目重建。双臂抬锅和堆叠参考 RoboTwin 2.0 的布局。推 T 和换位参考 RoboDojo 的任务目标，使用本项目的场景和判定标准。测试结果仅适用于本项目。项目只控制模拟机械臂。
 
 ## Run locally · 本地运行
 
@@ -132,6 +132,8 @@ node tests/test_physics.cjs
 node tests/test_task_contacts.cjs
 node tests/test_task_success.cjs
 node tests/test_success_simulation.cjs
+node tests/test_advanced_tasks.cjs
+node tests/test_dual_tasks.cjs
 node tests/test_recording_lifecycle.cjs
 node tests/dual_physics.cjs
 node tests/dual_goals.cjs
@@ -166,6 +168,6 @@ git subtree push --prefix=web origin gh-pages
 
 ## License · 许可
 
-Original code is available under the [MIT License](LICENSE). The RoboTwin task adaptations, MuJoCo, the Panda model, Three.js, the GitHub Octicon and the wood texture retain their [upstream licenses and notices](web/licenses/).
+Original code is available under the [MIT License](LICENSE). The RoboTwin task adaptations, MuJoCo, the Panda and UR5e models, Three.js, the GitHub Octicon and the wood texture retain their [upstream licenses and notices](web/licenses/).
 
 原创代码采用 MIT 许可证。[RoboTwin 任务移植](web/licenses/RoboTwin-LICENSE.txt)、物理引擎、机械臂模型、渲染库、GitHub 图标及木纹贴图遵循各自的许可条款。

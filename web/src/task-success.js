@@ -44,7 +44,57 @@
   const steady = (node, ref) => node.position.distanceToSquared(ref.p) <= .002 ** 2 &&
     node.quaternion.angleTo(ref.q) <= 3 * Math.PI / 180;
 
+  function contactTask(config, props, physics) {
+    const push = config.id === 'push_t', id = push ? 'tile' : 'parcel';
+    const item = props.find(p => p.id === id).node;
+    const tray = props.find(p => p.id === 'tray')?.node;
+    const goal = new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1), config.yaw || 0);
+    const center = new T.Vector3(), rotation = new T.Matrix4();
+    let opened = false, lifted = false, packed = false, anchor = null, done = false;
+    function valid(tcp) {
+      const hit = physics.taskContacts(id, 'tray');
+      if (push) {
+        const {x,y,z} = item.position;
+        return !hit.robot && hit.other && Math.abs(z) < .002 &&
+          Math.hypot(x-config.goal[0], y-config.goal[1]) <= .015 &&
+          item.quaternion.angleTo(goal) <= 8*Math.PI/180 &&
+          (tcp[2] > .05 || Math.hypot(tcp[0]-x,tcp[1]-y) > .11);
+      }
+      const travel = config.goal[1] - tray.position.y;
+      opened ||= travel >= .10;
+      lifted ||= opened && hit.left && hit.right && !hit.target && !hit.other && item.position.z > .005;
+      center.set(0,0,.021).applyQuaternion(item.quaternion).add(item.position).sub(tray.position);
+      const r = rotation.makeRotationFromQuaternion(item.quaternion).elements;
+      const extent = i => .021 * (Math.abs(r[i]) + Math.abs(r[i+4]) + Math.abs(r[i+8]));
+      const inside = hit.target && !hit.robot && !hit.other &&
+        Math.abs(center.x) + extent(0) <= .0745 && Math.abs(center.y) + extent(1) <= .0605 &&
+        Math.abs(center.z - extent(2) - .009) < .003;
+      packed ||= lifted && travel > .085 && inside;
+      return packed && inside && travel <= .008 && !physics.taskContacts('tray').robot && tcp[2] > .10;
+    }
+    return (tcp, elapsed) => {
+      if (done) return false;
+      if (item.position.z < -.005 && physics.belowTable(id)) {
+        done = true;
+        return 'item-fell';
+      }
+      if (push && physics.tileLifted()) {
+        done = true;
+        return 'tile-lifted';
+      }
+      if (!valid(tcp)) anchor = null;
+      else if (!anchor || !steady(item, anchor.item) || (tray && !steady(tray, anchor.tray))) {
+        anchor = { item: snapshot(item), tray: tray && snapshot(tray), time: 0 };
+      } else {
+        anchor.time += elapsed;
+        done = anchor.time >= 2;
+      }
+      return done && 'success';
+    };
+  }
+
   window.createTaskScorer = (config, props, physics) => {
+    if (config.id === 'push_t' || config.id === 'drawer') return contactTask(config, props, physics);
     const rule = tasks[config.id];
     if (!rule) return null;
     const item = props.find(p => p.id === rule.item)?.node;

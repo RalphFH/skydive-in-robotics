@@ -132,7 +132,7 @@ async function result(video) {
   downloads.length = 0;
   assert.equal(recorder.outcome('success'), false);
   if (report.reason !== 'success') {
-    if (['item-fell', 'target-fell', 'timeout'].includes(report.reason)) assert.equal(report.success, false);
+    if (['item-fell', 'target-fell', 'tile-lifted', 'timeout'].includes(report.reason)) assert.equal(report.success, false);
     else assert.equal('success' in report, false);
     assert.equal('successMs' in report, false);
     assert.notEqual(dialogs.at(-1).querySelector('h2').textContent, 'Task complete');
@@ -276,6 +276,13 @@ async function result(video) {
   assert.equal(controlStops, 11);
 
   await arm();
+  recorder.command(read, { gripperMm: 40 });
+  assert.equal(recorder.outcome('tile-lifted'), true);
+  const lifted = await result(true);
+  assert.equal(lifted.reason, 'tile-lifted');
+  assert.equal(lifted.success, false);
+
+  await arm();
   recorder.command(read, { gripperMm: 20 });
   track.readyState = 'ended';
   assert.equal(recorder.outcome('success'), false);
@@ -286,14 +293,14 @@ async function result(video) {
   webm = true;
   await arm();
   recorder.command(read, { left: { gripperMm: 20 } });
-  assert.equal(recorder.outcome('success'), false);
+  assert.equal(recorder.outcome('success'), true);
   assert.equal(recorder.outcome('target-fell'), false);
+  assert.equal((await result(true)).reason, 'success');
+  await arm();
+  recorder.command(read, { right: { gripperMm: 20 } });
   now += 250000;
   fireTimer();
-  assert.equal(label(), 'Stop 04:10');
-  assert.equal(button.dataset.mode, 'live');
-  button.onclick();
-  assert.equal((await result(true)).reason, 'manual');
+  assert.equal((await result(true)).reason, 'timeout');
   arms = 1;
 
   await arm();
@@ -303,6 +310,6 @@ async function result(video) {
   assert.equal(failed.reason, 'error');
   assert.equal(failed.commandCount, 1);
   assert.equal(failed.video.error, 'Error');
-  assert.equal(controlStops, 11);
-  console.log('PASS capture, outcomes, deadline races, single download, retry, manual and dual stop, disconnect and failed start');
+  assert.equal(controlStops, 14);
+  console.log('PASS capture, outcomes, deadline races, single download, retry, manual and dual automatic stop, disconnect and failed start');
 })().catch(error => { console.error(error); process.exitCode = 1; });
