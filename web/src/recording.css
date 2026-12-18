@@ -86,7 +86,7 @@ dialog.trial-result::backdrop { background: #142e505c; }
 }
 .trial-result dd { text-align: right; margin: 0; font-variant-numeric: tabular-nums; }
 .trial-files { display: flex; gap: 10px; }
-.trial-files a, .trial-result button {
+.trial-result button {
   font: inherit;
   text-align: center;
   text-decoration: none;
@@ -95,8 +95,12 @@ dialog.trial-result::backdrop { background: #142e505c; }
   color: #29405c;
   background: #eef3fa;
   border: 0;
+  margin-left: auto;
+  display: block;
+  cursor: pointer;
 }
-.trial-files a { flex: 1; color: #fff; background: #215bd5; font-weight: 600; }
-.trial-files a.requested { background: #176753; }
-.trial-result small { display: block; margin: 10px 0; font-size: 12px; color: #516780; }
-.trial-result button { margin-left: auto; display: block; }
+.trial-result button:disabled { cursor: default; }
+.trial-files button:first-child { flex: 1; color: #fff; background: #0071e3; font-weight: 600; }
+.trial-files button:first-child:enabled:hover { background: #0077ed; }
+.trial-files button[data-saved] { background: #18734a; }
+.trial-result small { display: block; margin-top: 12px; font-size: 13px; color: #516780; overflow-wrap: anywhere; }

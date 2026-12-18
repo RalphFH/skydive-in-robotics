@@ -1,6 +1,7 @@
 """Skydive 本机控制服务，需 Python 3.9+，仅使用标准库。
 
 python3 server.py [--port 8765]
+使用 python3 server.py --port 8766 --runs-dir ~/Run 启动单独的保存模式，关闭控制接口。
 浏览器打开终端显示的网址并保持页面开启。第一个连接的页面接收指令，关闭后可切换。
 GET /health 查询连接情况。POST /api 接受 JSON，例如
 {"method":"moveEE","args":[[0,0,5,0,0,0],"world"]}。
@@ -13,11 +14,13 @@ ok 表示调用成功，具体运动结果以 result 为准。超时后指令可
 """
 import argparse
 import base64
+import html
 import json
 import math
 import mimetypes
 import secrets
 import select
+import shutil
 import threading
 import time
 from collections import deque
@@ -25,8 +28,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+if __package__:
+    from .run_store import save_run
+else:
+    from run_store import save_run
+
 ROOT = Path(__file__).resolve().parents[1] / "web"
 PAGES = {"/": ROOT / "index.html", "/dual/": ROOT / "dual" / "index.html",
+         "/camera-study.html": ROOT / "camera-study.html",
          "/trials.html": ROOT / "trials.html", "/trial-log.html": ROOT / "trial-log.html"}
 STATIC = {".js", ".css", ".woff", ".woff2", ".ttf", ".png", ".jpg", ".webp",
           ".svg", ".ico", ".bin", ".wasm", ".glb"}
@@ -262,15 +271,35 @@ class Handler(BaseHTTPRequestHandler):
                 self.headers.get("Sec-Fetch-Site") not in (None, "none", "same-origin")):
             raise RequestError(403, "仅支持本机同源访问")
         path = unquote(urlsplit(self.path).path)
+        runs = getattr(self.server, "runs_dir", None)
         if self.command in ("GET", "HEAD"):
             if path == "/health":
+                if runs:
+                    return self.send_body(200, {"service": "skydive-runs"})
                 return self.send_body(200, {"service": "skydive", "connected": bridge.connected()})
             file = PAGES.get(path, ROOT / path.lstrip("/")).resolve()
             if (ROOT in file.parents and file.is_file() and
                     (file in PAGES.values() or file.suffix.lower() in STATIC or
                      ROOT / "licenses" in file.parents)):
                 mime = mimetypes.guess_type(str(file))[0] or "application/octet-stream"
-                return self.send_body(200, file.read_bytes(), mime)
+                content = file.read_bytes()
+                if runs and file.name == "index.html":
+                    label = html.escape(str(runs), quote=True)
+                    content = content.replace(b"<html ", f'<html data-run-folder="{label}" '.encode(), 1)
+                return self.send_body(200, content, mime)
+        if runs:
+            # This mode serves the simulator and stores runs only. No robot API.
+            if self.command != "POST" or path != "/runs":
+                raise RequestError(404, "Unknown route")
+            if self.headers.get("Origin") != "http://" + host:
+                raise RequestError(403, "Same-origin requests only")
+            if self.headers.get_content_type() != "application/octet-stream":
+                raise RequestError(415, "Expected a binary run")
+            try:
+                folder = save_run(runs, self.headers, self.rfile)
+            except OSError as exc:
+                raise RequestError(500, "Could not write to the run folder") from exc
+            return self.send_body(201, {"ok": True, "folder": folder})
         if self.command != "POST" or path not in (
                 "/api", "/bridge/poll", "/bridge/result", "/bridge/leave"):
             raise RequestError(404, "路径不存在")
@@ -304,9 +333,19 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Skydive 本机仿真控制服务")
     parser.add_argument("--port", default=8765, type=int)
+    parser.add_argument("--runs-dir", type=Path, help="改用本机实验模式，保存录像和日志，关闭控制接口")
     options = parser.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", options.port), Handler) as server:
-        print(f"请打开 http://127.0.0.1:{server.server_port}/ 并保持页面开启。按 Ctrl+C 退出。", flush=True)
+        if options.runs_dir:
+            if not all(shutil.which(tool) for tool in ("ffmpeg", "ffprobe")):
+                parser.error("保存 MP4 需要 ffmpeg 和 ffprobe")
+            server.runs_dir = options.runs_dir.expanduser().resolve()
+            if ROOT == server.runs_dir or ROOT in server.runs_dir.parents:
+                parser.error("请将实验记录放在 web 目录以外")
+            server.runs_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            print(f"实验入口 http://127.0.0.1:{server.server_port}/trials.html  保存到 {server.runs_dir}", flush=True)
+        else:
+            print(f"请打开 http://127.0.0.1:{server.server_port}/ 并保持页面开启。按 Ctrl+C 退出。", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

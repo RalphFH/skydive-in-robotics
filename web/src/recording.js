@@ -58,7 +58,7 @@
     const mime = run.recorder.mimeType || chunks[0]?.type;
     const video = new Blob(chunks, { type: mime });
     report.video = {
-      mimeType: video.type, bytes: video.size, tabVerified: run.tabVerified, error: run.error || null,
+      mimeType: video.size ? video.type : null, bytes: video.size, tabVerified: run.tabVerified, error: run.error || null,
     };
     const idle = report.firstCommandMs === null;
     const condition = report.settings.compare === 'camera'
@@ -79,7 +79,7 @@
       ? 'No arm or gripper commands were received. Only the log is available.'
       : report.commandCount + (report.commandCount === 1 ? ' command' : ' commands') +
         ' in ' + (report.durationMs / 1000).toFixed(1) + ' s. ' +
-        (video.size ? 'Download the video and log separately.' : 'No video data was received. You can still download the log.');
+        (video.size ? 'Download the MP4 and JSON log together.' : 'No video data was received. You can still download the log.');
     const title = report.success ? 'Task complete' : report.reason === 'timeout' ? 'Time limit reached' :
       report.success === false ? 'Task failed' : idle ? 'No video recorded' : 'Recording ended';
     const box = dialog(title, (notes[report.reason] || '') + summary);
@@ -98,31 +98,42 @@
       list.append(term, value);
     }
     files.before(list);
-    const urls = [];
-    function download(blob, ext, text) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      urls.push(a.href);
-      a.download = stem + '.' + ext;
-      a.textContent = text;
-      a.onclick = () => a.classList.add('requested');
-      files.append(a);
-    }
-    if (video.size) download(video, video.type.includes('mp4') ? 'mp4' : 'webm', 'Download video');
-    download(new Blob([JSON.stringify(report)], { type: 'application/json' }), 'json', 'Download log');
+    const close = box.querySelector('button');
+    const download = document.createElement('button');
+    download.type = 'button';
+    download.textContent = 'Download';
+    files.append(download, close);
     const hint = document.createElement('small');
-    hint.textContent = (idle ? 'Timing starts when you share the tab. ' : 'Timing starts with the first command. ') +
-      'Download your files before closing this window.';
+    hint.setAttribute('role', 'status');
+    hint.textContent = RunDownload.hint();
     files.after(hint);
-    box.oncancel = e => {
-      if (!files.querySelector('a:not(.requested)')) return;
-      e.preventDefault();
-      hint.textContent = 'Some files are still unsaved. Select Close to discard them.';
+    let saved = false;
+    download.onclick = async () => {
+      if (download.disabled || saved) return;
+      download.disabled = close.disabled = true;
+      download.textContent = 'Saving…';
+      try {
+        hint.textContent = await RunDownload.save(stem, report, video);
+        saved = true;
+        download.textContent = 'Done';
+        download.dataset.saved = 'true';
+      } catch (error) {
+        hint.textContent = error.name === 'AbortError' ? 'Save canceled. Your run is still here.' :
+          'Could not save this run. Check the folder or restart the local server and try again before closing.';
+        download.disabled = false;
+        download.textContent = 'Download';
+      } finally {
+        close.disabled = false;
+      }
     };
-    files.querySelector('a').focus();
+    box.oncancel = e => {
+      if (saved) return;
+      e.preventDefault();
+      if (!close.disabled) hint.textContent = 'This run is unsaved. Select Close to discard it.';
+    };
+    download.focus();
     box.addEventListener('close', () => {
       window.removeEventListener('beforeunload', leave);
-      setTimeout(() => urls.forEach(url => URL.revokeObjectURL(url)), 30000);
     });
   }
 
@@ -223,6 +234,14 @@
       dialog('Recording unavailable', 'Open the simulator on localhost, 127.0.0.1, or HTTPS in a desktop browser that supports tab sharing.');
       return;
     }
+    const formats = ['video/mp4;codecs=avc1', 'video/mp4'];
+    // Only the dedicated local server can convert a WebM capture to MP4.
+    if (RunDownload.canConvert) formats.push('video/webm;codecs=vp8', 'video/webm');
+    const mimeType = formats.find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) {
+      dialog('MP4 unavailable', 'Open the local run server or use a browser with MP4 recording support.');
+      return;
+    }
     label('Select tab', 'Choose the current simulator tab', 'busy');
     let stream;
     try {
@@ -246,9 +265,7 @@
         ready();
         return;
       }
-      const mimeType = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4']
-        .find(type => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+      const recorder = new MediaRecorder(stream, { mimeType });
       const run = {
         recorder, stream, track, chunks: [], tabVerified: !!verify, started: false,
         armed: performance.now(), deadline: Infinity, log: createTrialLog(getState(), settings()),

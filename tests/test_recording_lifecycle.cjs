@@ -7,6 +7,7 @@ const noop = () => {};
 const settle = () => new Promise(resolve => setImmediate(resolve));
 let now = 100, starts = 0, track, arms = 1;
 let timer, controlStops = 0;
+let rejectNext = false, webm = false;
 function fireTimer() {
   assert.ok(timer && now >= timer.at);
   const { fn } = timer;
@@ -17,9 +18,12 @@ const downloads = [];
 const dialogs = [];
 
 class MediaRecorder {
-  static isTypeSupported(type) { return type.startsWith('video/webm'); }
+  static isTypeSupported(type) { return !webm || type.startsWith('video/webm'); }
+  constructor(stream, { mimeType }) {
+    assert.equal(mimeType, webm ? 'video/webm;codecs=vp8' : 'video/mp4;codecs=avc1');
+    this.mimeType = mimeType;
+  }
   state = 'inactive';
-  mimeType = 'video/webm';
   start() {
     starts++;
     this.state = 'recording';
@@ -48,13 +52,23 @@ const mediaDevices = {
 const element = () => ({
   dataset: {}, children: {}, querySelector(key) { return this.children[key] ??= element(); },
   addEventListener: noop, setAttribute: noop,
-  append: noop, after: noop, before: noop, blur: noop, focus: noop,
+  append(...nodes) { this.nodes = nodes; }, after: noop, before: noop, blur: noop, focus: noop,
   showModal() { dialogs.push(this); },
 });
 const page = vm.createContext({
   MediaRecorder, Blob, navigator: { mediaDevices }, confirm: () => true,
-  document: { createElement: element, body: element() }, performance: { now: () => now },
-  URL: { createObjectURL: blob => downloads.push(blob) },
+  location: { protocol: 'http:', hostname: '127.0.0.1' },
+  document: { createElement: element, body: element(), documentElement: { dataset: { runFolder: '/Run' } } },
+  performance: { now: () => now },
+  async fetch(url, { headers, body, mode, method }) {
+    assert.equal(url, '/runs');
+    assert.equal(mode, 'same-origin');
+    assert.equal(method, 'POST');
+    if (rejectNext) { rejectNext = false; return { ok: false }; }
+    const size = Number(headers['X-Log-Bytes']);
+    downloads.push({ report: JSON.parse(await body.slice(0, size).text()), video: await body.slice(size).text() });
+    return { ok: true, json: () => ({ ok: true, folder: headers['X-Run-Name'] }) };
+  },
   setTimeout(fn, delay) {
     assert.equal(timer, undefined, 'only one pending recording clock');
     timer = { fn, at: now + delay };
@@ -64,7 +78,7 @@ const page = vm.createContext({
   addEventListener: noop, removeEventListener: noop,
 });
 page.window = page;
-for (const file of ['trial-log', 'recording'])
+for (const file of ['trial-log', 'run-download', 'recording'])
   vm.runInContext(readFileSync(require.resolve('../web/src/' + file + '.js'), 'utf8'), page);
 
 const recorder = page.SkydiveRecorder;
@@ -96,8 +110,24 @@ async function result(video) {
   assert.equal(modes.at(-1), 'idle');
   assert.equal(label(), 'Record');
   assert.equal(track.readyState, 'ended');
-  assert.deepEqual(downloads.map(b => b.type), video ? ['video/webm', 'application/json'] : ['application/json']);
-  const report = JSON.parse(await downloads.at(-1).text());
+  const [save, close] = dialogs.at(-1).querySelector('.trial-files').nodes;
+  assert.equal(save.textContent, 'Download');
+  assert.equal(downloads.length, 0);
+  if (rejectNext) {
+    await save.onclick();
+    assert.equal(save.disabled, false);
+    assert.equal(downloads.length, 0);
+  }
+  const pending = save.onclick();
+  assert.ok(close.disabled);
+  await save.onclick();
+  await pending;
+  assert.equal(close.disabled, false);
+  assert.equal(save.textContent, 'Done');
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0].video, video ? 'frame' : '');
+  const { report } = downloads[0];
+  if (!video) assert.equal(report.video.mimeType, null);
   assert.equal(timer, undefined);
   downloads.length = 0;
   assert.equal(recorder.outcome('success'), false);
@@ -126,6 +156,7 @@ async function result(video) {
   assert.equal(recorder.command(read, { gripperMm: 30 }), undefined);
   button.onclick();
   assert.equal(recorder.outcome('success'), false); // Manual stop already requested.
+  rejectNext = true;
   const out = await result(true);
   assert.deepEqual(modes, ['idle', 'busy', 'armed', 'live', 'busy', 'idle']);
   assert.equal(out.reason, 'manual');
@@ -173,7 +204,7 @@ async function result(video) {
   assert.equal(dialogs.length, before + 1);
   const box = dialogs.at(-1);
   assert.equal(box.querySelector('h2').textContent, 'Task complete');
-  assert.match(box.querySelector('p').textContent, /Recording stopped automatically.*Download the video and log/);
+  assert.match(box.querySelector('p').textContent, /Recording stopped automatically.*Download the MP4 and JSON log/);
   assert.equal(success.reason, 'success');
   assert.equal(success.success, true);
   assert.equal(success.waitMs, 3200);
@@ -252,6 +283,7 @@ async function result(video) {
   assert.equal((await result(true)).reason, 'sharing-ended');
 
   arms = 2;
+  webm = true;
   await arm();
   recorder.command(read, { left: { gripperMm: 20 } });
   assert.equal(recorder.outcome('success'), false);
@@ -272,5 +304,5 @@ async function result(video) {
   assert.equal(failed.commandCount, 1);
   assert.equal(failed.video.error, 'Error');
   assert.equal(controlStops, 11);
-  console.log('PASS armed capture, success, falls, deadline races, paired downloads, manual and dual stop, disconnect and failed start');
+  console.log('PASS capture, outcomes, deadline races, single download, retry, manual and dual stop, disconnect and failed start');
 })().catch(error => { console.error(error); process.exitCode = 1; });

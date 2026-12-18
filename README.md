@@ -2,7 +2,7 @@
 
 > **单臂观测对照 · RGB, depth and height**　下载此分支，保留完整的 `web/` 目录，用桌面浏览器打开 [web/trials.html](web/trials.html)。从五个任务中任选一个，预览并选择相机顺序。将 **Observation** 设为 **RGB**、**RGB + Depth** 或 **RGB + Height**，点击 **Enter Focus**。
 >
-> **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument**，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后将指令发给 Skydive。首条有效的机械臂或夹爪指令触发录像和计时。任务成功、指定物体或放置目标掉下桌、满 4 分钟均会自动停录。请手动停止 Skydive，分别下载录像和 JSON 日志。
+> **[实验录制](docs/depth.zh-CN.md#实验录制)**　在 Focus 左上角点击 **Copy Instrument**，再点击 **Record** 并共享当前仿真标签页。看到 **Waiting** 后将指令发给 Skydive。首条有效的机械臂或夹爪指令触发录像和计时。任务成功、指定物体或放置目标掉下桌、满 4 分钟均会自动停录。请手动停止 Skydive，点击一次 **Download** 保存 MP4 和 JSON。
 >
 > **[Camera study](web/camera-study.html)**　单独对比圆环任务的四种固定机位，腕机与 RGB 提示词保持一致。**Front · 38.9°** 参考 LIBERO-Pro 的正面斜俯视方向，从机械臂对面看向基座，沿用 Tight 的 0.82 m 距离、瞄准点与 33° 垂直视场。点击预览进入 Focus。切换机位会保留现场，开始下一次实验前请点 **Reset**。回到实验页，点 **Choose logs** 一次选中全部 JSON，在本机统计首次闭爪误差、首次提起、滑脱和最终成功。页面给出了轮换顺序与统计口径。可在全新的圆环实验页运行 [离线几何自检](tests/check_camera_study.js)，它会移动机械臂并重置仿真。
 >
@@ -79,9 +79,17 @@ All five tasks check for a two-finger lift, correct placement, release and retre
 
 五个单臂任务都会检查双指夹起、正确放置、松手和撤离。物体和目标容器或底座连续稳定 2 秒后即[判定成功](docs/depth.zh-CN.md#单臂成功判定)。
 
-The first valid arm or gripper command starts recording and a four-minute timer. Recording stops automatically on success, if the object or its destination falls off the table, or when time runs out. You can retry if the object lands back on the table. End Skydive separately, download the video and JSON log, and enter the result in **Trial log**.
+The first valid arm or gripper command starts recording and a four-minute timer. Recording stops automatically on success, if the object or its destination falls off the table, or when time runs out. You can retry if the object lands back on the table. End Skydive separately and select **Download** once to save the MP4 and JSON together.
 
-首条有效的机械臂或夹爪指令触发录像和 4 分钟计时。任务成功、指定物体或放置目标掉下桌、时间用尽均会自动停录。物体掉回桌面时仍可重试。请手动停止 Skydive，下载录像和 JSON 日志，并在 **Trial log** 中填写结果。
+首条有效的机械臂或夹爪指令触发录像和 4 分钟计时。任务成功、指定物体或放置目标掉下桌、时间用尽均会自动停录。物体掉回桌面时仍可重试。请手动停止 Skydive，点击 **Download** 一起保存 MP4 录像和 JSON 日志。
+
+To save each trial directly into a new subfolder, install FFmpeg with libx264 and ffprobe, then run the following command from the repository root and open [the local trial picker](http://127.0.0.1:8766/trials.html). This mode disables the robot control API. It checks that the saved MP4 contains one H.264 video track and no audio.
+
+```sh
+python3 bridge/server.py --port 8766 --runs-dir "$HOME/Project/Web SkyDive/Run"
+```
+
+With static files, a browser that supports MP4 recording offers a directory picker or a single ZIP download. If no video was recorded, only the JSON log is saved.
 
 ## [Feedback · 问题反馈](https://github.com/619lyz/skydive-in-robotics/issues?tab=readme-ov-file)
 
