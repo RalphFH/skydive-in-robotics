@@ -27,10 +27,43 @@
   }
 
   const rate = (count, total) => total ? count + '/' + total : '—';
+  function timing(rows) {
+    const gaps = [];
+    let count = 0, elapsed = 0, commands = 0, interactions = 0;
+    for (const row of rows) {
+      if (!Array.isArray(row.events) || !Number.isFinite(row.durationMs)) continue;
+      const times = row.events.filter(e => e?.type === 'command').map(e => e.ms);
+      if (times[0] !== 0 || times.length !== row.commandCount || times.at(-1) > row.durationMs ||
+          times.some((t, i) => !Number.isFinite(t) || (i && t < times[i - 1]))) continue;
+      count++;
+      elapsed += row.durationMs;
+      commands += times.length;
+      interactions += times.length + row.events.filter(e =>
+        e?.type === 'step' && e.ms >= 0 && e.ms <= row.durationMs).length;
+      for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
+    }
+    gaps.sort((a, b) => a - b);
+    const seconds = ms => (ms / 1000).toFixed(2) + ' s';
+    const mean = n => count ? (n / count).toFixed(1) : '—';
+    function percentile(p) {
+      if (!gaps.length) return '—';
+      const x = (gaps.length - 1) * p, i = Math.floor(x);
+      return seconds(gaps[i] + (x - i) * (gaps[Math.ceil(x)] - gaps[i]));
+    }
+    return [
+      count ? seconds(elapsed / count) : '—', mean(commands), mean(interactions),
+      gaps.length ? seconds(gaps.reduce((a, b) => a + b, 0) / gaps.length) : '—',
+      percentile(.5), percentile(.9),
+    ];
+  }
   function render(groups) {
     $('scores').replaceChildren();
+    $('times').replaceChildren();
+    $('timing').hidden = !Object.keys(groups).length;
     for (const key of keys) {
       const rows = groups[key] || [];
+      const t = $('times').insertRow();
+      for (const value of [label(key), ...timing(rows)]) t.insertCell().textContent = value;
       const closes = rows.filter(r => r.grasp.firstCloseMm);
       const lifts = rows.filter(r => r.grasp.firstLift);
       const mean = i => closes.length

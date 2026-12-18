@@ -133,9 +133,16 @@
     el.style.setProperty('--value', ((x - el.min) / (el.max - el.min)) * 100 + '%');
   }
   const focusTask = $('#focusTask');
+  let camera = 'wide';
   for (const task of window.SkydiveTasks) focusTask.add(new Option(task.title, task.id));
   function render(s) {
     if (!state || s.sceneId !== state.sceneId) {
+      // Apply the same ring framing across observations, including in-place
+      // task changes. Camera study keeps its explicitly selected preset.
+      if (pairedTrial && !cameraTrial && view) {
+        camera = s.sceneId === 'ring' ? 'front' : 'wide';
+        view.setFixedView(camera);
+      }
       focusTask.value = s.sceneId;
       $('#sceneTitle').textContent = s.sceneTitle;
       $('#instruction').textContent = s.instruction;
@@ -491,7 +498,7 @@
   const depthMode = $('#depthMode');
   const depthHome = depthMode.parentElement;
   const depthHint = depthMode.title;
-  let fixedPreset, camera;
+  let fixedPreset;
   if (cameraTrial) {
     fixedPreset = document.createElement('select');
     fixedPreset.id = 'fixedPreset';
@@ -502,7 +509,7 @@
     for (const [key, preset] of Object.entries(FixedViews))
       fixedPreset.add(new Option(preset.label, key));
     const selected = history.state?.camera || params.get('camera');
-    camera = Object.hasOwn(FixedViews, selected) ? selected : 'wide';
+    camera = Object.hasOwn(FixedViews, selected) ? selected : 'front';
     fixedPreset.value = camera;
     view.setFixedView(camera);
     fixedPreset.onchange = () => {
@@ -660,8 +667,9 @@
   const recordTrial = SkydiveRecorder.bind(copySkydive, api.getState, () => ({
     arms: 1, frame, axisMode, compact, swapped, trial, fixedCameras,
     depth: depthMode.value, jointDeg: jointStep.value,
+    ...(pairedTrial ? { camera, fixedView: FixedViews[camera] } : {}),
     ...(cameraTrial ? {
-      compare, observation: 'RGB', camera, fixedView: FixedViews[camera], freshStart: freshStart(),
+      compare, observation: 'RGB', freshStart: freshStart(),
       viewport: [innerWidth, innerHeight], fixedPixels: [$('#mainView').width, $('#mainView').height],
     } : {}),
     ...(compare === 'depth' && document.body.classList.contains('paired')

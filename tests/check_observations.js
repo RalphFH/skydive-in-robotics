@@ -4,6 +4,7 @@
   const check = (value, message) => { if (!value) throw new Error(message); };
   const $ = s => document.querySelector(s);
   const api = window.skydive;
+  const front = api.getState().sceneId === 'ring';
   const mode = $('#depthMode').value;
   const height = mode === 'height';
   const dense = mode === 'dense' || height;
@@ -44,8 +45,8 @@
   function heightReader({ fx, fy, cx, cy, width }, name, state) {
     let origin, right, down, forward;
     if (name === 'main') {
-      const pitch = 0.445;
-      origin = 314 + 1711 * Math.sin(pitch);
+      const pitch = front ? 38.9223 * Math.PI / 180 : 0.445;
+      origin = front ? 75 + 820 * Math.sin(pitch) : 314 + 1711 * Math.sin(pitch);
       right = 0;
       down = -Math.cos(pitch);
       forward = -Math.sin(pitch);
@@ -77,7 +78,7 @@
     const ramp = [[253,231,73], [118,220,116], [21,184,181], [48,92,172], [24,23,63]];
     const result = { observation: height ? 'RGB + Height' : 'RGB + Depth' };
     for (const [name, rgb, near, far] of [
-      ['main', main, 1200, 2200], ['wrist', wrist, 40, 440],
+      ['main', main, ...(front ? [300, 1300] : [1200, 2200])], ['wrist', wrist, 40, 440],
     ]) {
       const map = rgb.parentElement.querySelector('.dense-map');
       check(map.width === 640 && map.height === 400, 'Unexpected test dimensions');

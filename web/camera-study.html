@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="src/typography.css" />
   <link rel="stylesheet" href="src/camera-study.css?v=2" />
   <script defer src="src/camera-presets.js?v=2"></script>
-  <script defer src="src/camera-study.js?v=2"></script>
+  <script defer src="src/camera-study.js?v=3"></script>
 </head>
 <body>
   <main>
@@ -31,6 +31,12 @@
         <label>Choose logs<input type="file" id="logs" accept=".json,application/json" multiple /></label>
       </div>
       <p id="status" role="status">Select all the ring study logs together. Files stay on this device.</p>
+      <div class="scroll" id="timing" hidden>
+        <table aria-label="Timing and interactions">
+          <thead><tr><th>Fixed view</th><th>Mean time</th><th>Commands</th><th>Interactions</th><th>Mean gap</th><th>Median gap</th><th>90th percentile</th></tr></thead>
+          <tbody id="times"></tbody>
+        </table>
+      </div>
       <div class="scroll">
         <table>
           <thead><tr><th>Fixed view</th><th>Trials</th><th>Closes</th><th>Mean |ΔX|</th><th>Mean |ΔY|</th><th>First lift</th><th>Slip</th><th>Success</th></tr></thead>
@@ -39,6 +45,8 @@
       </div>
       <details>
         <summary>How scoring works</summary>
+        <p>Time runs from the first robot command to the automatic stop. Commands count arm and gripper inputs. Interactions also count step-size changes after the start. Time and counts are averages per trial.</p>
+        <p>Gaps are measured between consecutive robot commands within a trial, then pooled by view. They include rapid repeats and pauses. Logs without a complete command timeline are omitted from the timing table.</p>
         <p>Only automatic results from fresh RGB ring trials count. A timeout or a fall counts as a failure. Manual stops, duplicate logs and runs that started after a previous move are excluded.</p>
         <p>Offsets measure the gripper center relative to the ring center just before the first closing command. Trials without a close have no offset and count as missed lifts.</p>
         <p>First lift requires both fingers holding the unsupported ring at least 5 mm up before the first reopen. Slip counts only among those lifts. It estimates a drop of at least 5 mm with neither finger touching, before reopening and without peg contact. Success requires a stable placement after release and retreat, including retries.</p>

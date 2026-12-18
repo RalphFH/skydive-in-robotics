@@ -11,7 +11,6 @@
           z = -p.z * 1000.;
           gl_Position = projectionMatrix * p;
         }`;
-  const ranges = { main: [1200, 2200], wrist: [40, 440] };
   const heightRange = [0, 250];
   const colors = ['#fde749', '#76dc74', '#15b8b5', '#305cac', '#18173f'];
 
@@ -120,6 +119,7 @@
   // The on-screen projections differ from the fixed 640 x 400 API frames.
   // Sample the displayed camera at full pointer precision, even on a HiDPI screen.
   window.makeDepth = function (renderer, scene, orbit, surfaces) {
+    const ranges = { main: [1200, 2200], wrist: [40, 440] };
     const ray = new T.Raycaster();
     const tcp = new T.Vector3();
     let readFrame, color, mode = 'off';

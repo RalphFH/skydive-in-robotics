@@ -582,10 +582,13 @@
       setFixedView(id) {
         if (!Object.hasOwn(FixedViews, id)) return;
         preset = FixedViews[id];
+        // Keep the 1 m color span centered near the optical target. The
+        // close views sit 891 mm nearer to the work area than Wide.
+        depth.ranges.main = id === 'wide' ? [1200, 2200] : [300, 1300];
         resetView();
       },
       observe,
-      depthRanges: depth.ranges,
+      get depthRanges() { return { ...depth.ranges }; },
       heightRange: depth.heightRange,
       setDepth(mode) {
         depth.reset(mode);
