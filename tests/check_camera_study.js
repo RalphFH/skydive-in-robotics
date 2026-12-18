@@ -78,10 +78,11 @@
   }
 
   const rows = [];
+  const views = ['wide', 'tight', 'high', 'front'];
   function sample(pose) {
     let wrist;
     const images = new Set();
-    for (const key of ['wide', 'tight', 'high']) {
+    for (const key of views) {
       choose(key);
       // Capture the actual 8:5 camera used in observe(), before the UI redraw.
       let camera, renderer, scene, shot;
@@ -102,9 +103,13 @@
       wrist ??= shot.wrist;
       if (shot.wrist !== wrist) throw Error('Wrist changed within a pose');
       images.add(shot.main);
-      rows.push({ pose, key, ...projection(camera, shot.state.tcp.positionMm), ...visibility(scene, renderer, camera) });
+      const projected = projection(camera, shot.state.tcp.positionMm);
+      if (pose === 'miss' && key === 'front' &&
+          (Math.abs(projected.dx27 - 13.0583) > .02 || Math.abs(projected.xzAngle - 168.3838) > .1))
+        throw Error('Unexpected front camera projection');
+      rows.push({ pose, key, ...projected, ...visibility(scene, renderer, camera) });
     }
-    if (images.size !== 3) throw Error('Repeated fixed view');
+    if (images.size !== views.length) throw Error('Repeated fixed view');
   }
   const move = (x, y, z) => api.moveEE([x, y, z, 0, 0, 0]);
   function approach(x, y, z) {

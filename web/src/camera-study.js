@@ -2,10 +2,12 @@
   'use strict';
   const keys = Object.keys(FixedViews);
   const label = key => FixedViews[key].label;
+  // Each ordered pair occurs once within a round across the full schedule.
   const order = [
-    ['wide', 'tight', 'high'],
-    ['tight', 'high', 'wide'],
-    ['high', 'wide', 'tight'],
+    ['wide', 'tight', 'high', 'front'],
+    ['tight', 'front', 'wide', 'high'],
+    ['front', 'high', 'tight', 'wide'],
+    ['high', 'wide', 'front', 'tight'],
   ];
   const $ = id => document.getElementById(id);
   for (const camera of keys) {
@@ -18,7 +20,7 @@
     link.append(img, label(camera));
     $('views').append(link);
   }
-  for (const round of [...order, ...order.map(row => [...row].reverse())]) {
+  for (const round of order) {
     const li = document.createElement('li');
     li.textContent = round.map(label).join(' → ');
     $('schedule').append(li);
