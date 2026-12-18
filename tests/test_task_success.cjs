@@ -18,7 +18,8 @@ function scene(id, lift = .1, contacts = { left: true, right: true, robot: true 
   target.position.set(.5, .15, 0);
   const props = [{ id: objectId, node: item }, { id: targetId, node: target }];
   const hit = { ...contacts };
-  const score = createTaskSuccess({ id, goal: [.5, .15, surface] }, props, {
+  const score = createTaskScorer({ id, goal: [.5, .15, surface] }, props, {
+    belowTable() { return false; },
     taskContacts(a, b) {
       assert.equal(a, objectId);
       assert.equal(b, targetId);
@@ -31,7 +32,13 @@ function scene(id, lift = .1, contacts = { left: true, right: true, robot: true 
   item.position.set(.5, .15, surface);
   const wait = (frames = 25, tcp = clear) => {
     let count = 0;
-    for (let i = 0; i < frames; i++) if (score(tcp, .1)) ++count;
+    for (let i = 0; i < frames; i++) {
+      const reason = score(tcp, .1);
+      if (reason) {
+        assert.equal(reason, 'success');
+        ++count;
+      }
+    }
     return count;
   };
   return { wait, hit, target, item };

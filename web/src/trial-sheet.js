@@ -14,9 +14,10 @@
     rgb, rgbh, rgbd,   rgbh, rgbd, rgb,   rgbd, rgb, rgbh,
   ];
   const yesNo = ['—', 'Yes', 'No', 'Unsure'];
+  const incomplete = ['Not placed', 'Fell off table', 'Timed out'];
   const fields = [
     observations, yesNo, yesNo, 'number',
-    ['—', 'Placed', 'Not placed', 'Timed out', 'No action', 'Invalid start', 'Unsure'],
+    ['—', 'Placed', ...incomplete, 'No action', 'Invalid start', 'Unsure'],
     'number', 'text',
   ];
   const placement = {
@@ -64,7 +65,7 @@
           continue;
         }
         if (liftedFirst === 'Yes' || liftedFirst === 'No') first.push(liftedFirst === 'Yes');
-        if (result === 'Not placed' || result === 'Timed out' || liftedEver === 'No') complete.push(false);
+        if (incomplete.includes(result) || liftedEver === 'No') complete.push(false);
         else if (result === 'Placed' && liftedEver === 'Yes') complete.push(true);
       }
       byId('summary-' + id).textContent =

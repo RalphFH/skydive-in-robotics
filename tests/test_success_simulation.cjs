@@ -34,7 +34,7 @@ const trials = {
   spatial06: { item: 'bowl',  target: 'plate',  approach: [-50, -95, -149], transfer: [152, 255, -129], top: 6 },
 };
 
-// Keep the production colliders, masses and base-frame origins. Omit unrelated scenery.
+// Keep the production colliders, masses and base-frame origins, including one distractor.
 function taskObjects(config) {
   const scene = new THREE.Scene(), props = [];
   const { item, target } = trials[config.id];
@@ -50,7 +50,8 @@ function taskObjects(config) {
       return node;
     },
     rigid(node, id, mass, shapes, friction = 0.65) {
-      if (id !== item && id !== target && !(config.id === 'spatial06' && id === 'cup')) return;
+      if (id !== item && id !== target && !(config.id === 'spatial06' && id === 'cup') &&
+          !(config.id === 'spatial03' && id === 'spare')) return;
       scene.attach(node);
       props.push({ node, id, mass, shapes, friction,
         pos: node.position.toArray(), quat: node.quaternion.toArray() });
@@ -69,32 +70,53 @@ global.SkyViewport = initial => {
 (async () => {
   const mj = await loadPhysicsEngine();
   Object.defineProperty(performance, 'now', { value: () => now });
-  const successes = [];
-  const { api, view } = createSimulation(mj, noop, noop, () => successes.push(now));
+  const outcomes = [];
+  const { api, view, manual, endAttempt } = createSimulation(mj, noop, noop, reason => outcomes.push({ reason, now }));
   const position = id => view.objects().find(p => p.id === id).node.position;
   const move = (x, y, z) => api.moveEE([x, y, z, 0, 0, 0]);
 
+  function pick([x, y, down]) {
+    if (x || y) move(x, y, 0);
+    move(0, 0, down);
+    api.setGripper(0);
+    move(0, 0, 100);
+  }
+
+  function drop(object, approach, expected) {
+    const before = outcomes.length;
+    api.reset();
+    pick(approach);
+    // Move from the home TCP (448, 0) via the pick to (300, -600), past the -520 mm edge.
+    move(-148 - approach[0], -600 - approach[1], 0);
+    wait(400);
+    const body = position(object);
+    assert.ok(body.y < -0.59 && body.z > 0.09, object + ' held beyond edge');
+    assert.equal(outcomes.length, before, 'leaving the workspace while held is recoverable');
+    manual.setGripper(80);
+    wait(2000);
+    assert.ok(body.z < -0.7, object + ' reached the floor');
+    api.reset();
+    wait(400);
+    assert.deepEqual(outcomes.slice(before).map(o => o.reason), expected, object + ' fall and reset');
+  }
+
   for (const [id, trial] of Object.entries(trials)) {
-    const before = successes.length;
+    const before = outcomes.length;
     api.selectScene(id);
     // Only the assertions read the painted poses. Motion never uses object feedback.
     const item = position(trial.item), target = position(trial.target);
     wait(2400);
-    assert.equal(successes.length, before, id + ' waiting at the start');
+    assert.equal(outcomes.length, before, id + ' waiting at the start');
     if (id === 'spatial06')
       assert.ok(Math.abs(item.z - position('cup').z - 0.041) < 0.001, 'Bowl must start on the ramekin');
 
     function pickAndRelease() {
-      const [x, y, down] = trial.approach;
       const [dx, dy, lower] = trial.transfer;
-      if (x || y) move(x, y, 0);
-      move(0, 0, down);
-      api.setGripper(0);
-      move(0, 0, 100);
+      pick(trial.approach);
       move(dx, dy, 0);
       wait(2400);
       assert.ok(item.z > 0.09, id + ' held above the target');
-      assert.equal(successes.length, before, id + ' holding must not count');
+      assert.equal(outcomes.length, before, id + ' holding must not count');
       move(0, 0, lower);
       api.setGripper(80);
       assert.ok(Math.hypot(item.x - target.x, item.y - target.y) < 0.002, id + ' centered');
@@ -103,7 +125,7 @@ global.SkyViewport = initial => {
 
     pickAndRelease();
     wait(2400);
-    assert.equal(successes.length, before, id + ' gripper has not retreated');
+    assert.equal(outcomes.length, before, id + ' gripper has not retreated');
     if (id === 'block') {
       // Start a fresh recording with the object already placed. Only the
       // retreat occurs on camera, so the previous lift cannot count.
@@ -114,25 +136,48 @@ global.SkyViewport = initial => {
         delete global.SkydiveRecorder;
       }
       wait(2400);
-      assert.equal(successes.length, before, 'a recording cannot inherit a lift');
+      assert.equal(outcomes.length, before, 'a recording cannot inherit a lift');
     }
     api.reset();
     wait(2400);
-    assert.equal(successes.length, before, id + ' reset clears the incomplete attempt');
+    assert.equal(outcomes.length, before, id + ' reset clears the incomplete attempt');
+
+    if (id === 'block') {
+      pickAndRelease();
+      move(0, 0, 100);
+      wait(1980);
+      endAttempt(); // Recording deadline expires just before the dwell completes.
+      wait(2400);
+      assert.equal(outcomes.length, before, 'no late success after a timeout');
+      api.reset();
+    }
 
     pickAndRelease();
     move(0, 0, 100);
     const retreat = now;
     wait(1980);
-    assert.equal(successes.length, before, id + ' needs two stable seconds');
+    assert.equal(outcomes.length, before, id + ' needs two stable seconds');
     wait(420);
-    assert.equal(successes.length, before + 1, id + ' completed placement');
-    assert.ok(successes[before] >= retreat + 2000);
+    assert.equal(outcomes.length, before + 1, id + ' completed placement');
+    assert.equal(outcomes[before].reason, 'success');
+    assert.ok(outcomes[before].now >= retreat + 2000);
     wait(2400);
     api.reset();
     wait(2400);
-    assert.equal(successes.length, before + 1, id + ' duplicate success during idle or reset');
-    console.log('PASS MuJoCo', id, 'lift, release, retreat, two-second dwell and one success callback');
+    assert.equal(outcomes.length, before + 1, id + ' duplicate success during idle or reset');
+
+    if (id === 'block') {
+      pick(trial.approach);
+      move(-120, -420, 0);
+      api.setGripper(80);
+      wait(2400);
+      assert.ok(item.y < -0.5 && Math.abs(item.z) < 0.001, 'block rests partly over the edge');
+      assert.equal(outcomes.length, before + 1, 'dropping back on the table allows a retry');
+    }
+    drop(trial.item, trial.approach, ['item-fell']);
+    if (id === 'ring') drop('peg', [112, -115, -190], ['target-fell']);
+    if (id === 'spatial03') drop('spare', [-43, 326, -190], []);
+    console.log('PASS MuJoCo', id, 'stable placement, drop, reset and one callback per outcome');
   }
 })().catch(error => {
   console.error(error);

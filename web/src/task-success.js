@@ -44,7 +44,7 @@
   const steady = (node, ref) => node.position.distanceToSquared(ref.p) <= .002 ** 2 &&
     node.quaternion.angleTo(ref.q) <= 3 * Math.PI / 180;
 
-  window.createTaskSuccess = (config, props, physics) => {
+  window.createTaskScorer = (config, props, physics) => {
     const rule = tasks[config.id];
     if (!rule) return null;
     const item = props.find(p => p.id === rule.item)?.node;
@@ -83,6 +83,14 @@
     // driving a command. Compare against the start of the interval to catch drift.
     return (tcp, elapsed) => {
       if (done) return false;
+      // Either required prop can be knocked off even before a first grasp.
+      // Ignore other objects and allow another attempt after a drop on the table.
+      const itemFell = item.position.z < -.005 && physics.belowTable(rule.item);
+      const targetFell = target.position.z < -.005 && physics.belowTable(rule.target);
+      if (itemFell || targetFell) {
+        done = true;
+        return itemFell ? 'item-fell' : 'target-fell';
+      }
       if (!valid(tcp)) {
         anchor = null;
       } else if (!anchor || !steady(item, anchor.item) || !steady(target, anchor.target)) {
@@ -91,7 +99,7 @@
         anchor.time += elapsed;
         done = anchor.time >= 2;
       }
-      return done;
+      return done && 'success';
     };
   };
 })();

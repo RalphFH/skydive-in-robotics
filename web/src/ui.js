@@ -166,20 +166,17 @@
     range($('#gripper'), s.gripperMm);
     $('#width').innerHTML = fmt(s.gripperMm, 0) + '<small>mm</small>';
   }
-  let api, view, manual;
+  let api, view, manual, endAttempt;
   try {
     const mj = await loadPhysicsEngine();
-    ({ api, view, manual } = createSimulation(mj, render, () => {
+    ({ api, view, manual, endAttempt } = createSimulation(mj, render, () => {
       inputs?.stop();
       gizmo?.stop();
-    }, () => {
-      if (SkydiveRecorder.success()) {
-        inputs?.stop();
-        gizmo?.stop();
-        manual?.stop();
-      } else {
-        toast('Task complete');
-      }
+    }, reason => {
+      if (SkydiveRecorder.outcome(reason)) return;
+      toast(reason === 'success' ? 'Task complete' :
+        reason === 'item-fell' ? 'Task failed · Object fell off the table' :
+          'Task failed · Destination fell off the table');
     }));
     window.skydive = api;
   } catch (e) {
@@ -580,7 +577,12 @@
     ...(depthMode.value === 'dense' ? { depthRangesMm: view.depthRanges } : {}),
     ...(depthMode.value === 'height' ? { heightRangeMm: view.heightRange, heightReference: 'table' } : {}),
     translationMm: transStep.value, rotationDeg: rotStep.value,
-  }));
+  }), () => {
+    endAttempt();
+    inputs.stop();
+    gizmo.stop();
+    manual.stop();
+  });
   syncLayout();
 
   SkydivePrompt.bind(copySkydive, () => SkydivePrompt.single(state, {

@@ -6,6 +6,13 @@ const vm = require('node:vm');
 const noop = () => {};
 const settle = () => new Promise(resolve => setImmediate(resolve));
 let now = 100, starts = 0, track, arms = 1;
+let timer, controlStops = 0;
+function fireTimer() {
+  assert.ok(timer && now >= timer.at);
+  const { fn } = timer;
+  timer = undefined;
+  fn();
+}
 const downloads = [];
 const dialogs = [];
 
@@ -48,7 +55,13 @@ const page = vm.createContext({
   MediaRecorder, Blob, navigator: { mediaDevices }, confirm: () => true,
   document: { createElement: element, body: element() }, performance: { now: () => now },
   URL: { createObjectURL: blob => downloads.push(blob) },
-  setInterval: () => 1, clearInterval: noop, addEventListener: noop, removeEventListener: noop,
+  setTimeout(fn, delay) {
+    assert.equal(timer, undefined, 'only one pending recording clock');
+    timer = { fn, at: now + delay };
+    return timer;
+  },
+  clearTimeout(id) { if (id === timer) timer = undefined; },
+  addEventListener: noop, removeEventListener: noop,
 });
 page.window = page;
 for (const file of ['trial-log', 'recording'])
@@ -56,15 +69,17 @@ for (const file of ['trial-log', 'recording'])
 
 const recorder = page.SkydiveRecorder;
 const read = () => ({ sceneId: 'block', jointsDeg: [0], gripperMm: 80 });
-const button = recorder.bind(element(), read, () => ({ arms, depth: 'z' }));
+const button = recorder.bind(element(), read, () => ({ arms, depth: 'z' }), () => controlStops++);
 const label = () => button.querySelector('span').textContent;
 assert.equal(label(), 'Record');
 async function arm() {
-  assert.equal(recorder.success(), false);
+  assert.equal(recorder.outcome('success'), false);
   button.onclick();
-  assert.equal(recorder.success(), false); // Still selecting a tab.
+  assert.equal(recorder.outcome('success'), false); // Still selecting a tab.
   await settle();
-  assert.equal(recorder.success(), false); // Waiting for the first command.
+  assert.equal(recorder.outcome('success'), false); // Waiting for the first command.
+  assert.equal(recorder.outcome('item-fell'), false);
+  assert.equal(timer, undefined);
   assert.equal(recorder.active, true);
   assert.equal(button.dataset.mode, 'armed');
   assert.equal(label(), 'Waiting');
@@ -78,10 +93,12 @@ async function result(video) {
   assert.equal(track.readyState, 'ended');
   assert.deepEqual(downloads.map(b => b.type), video ? ['video/webm', 'application/json'] : ['application/json']);
   const report = JSON.parse(await downloads.at(-1).text());
+  assert.equal(timer, undefined);
   downloads.length = 0;
-  assert.equal(recorder.success(), false);
+  assert.equal(recorder.outcome('success'), false);
   if (report.reason !== 'success') {
-    assert.equal('success' in report, false);
+    if (['item-fell', 'target-fell', 'timeout'].includes(report.reason)) assert.equal(report.success, false);
+    else assert.equal('success' in report, false);
     assert.equal('successMs' in report, false);
     assert.notEqual(dialogs.at(-1).querySelector('h2').textContent, 'Task complete');
   }
@@ -103,7 +120,7 @@ async function result(video) {
   now += 700;
   assert.equal(recorder.command(read, { gripperMm: 30 }), undefined);
   button.onclick();
-  assert.equal(recorder.success(), false); // Manual stop already requested.
+  assert.equal(recorder.outcome('success'), false); // Manual stop already requested.
   const out = await result(true);
   assert.equal(out.reason, 'manual');
   assert.equal(out.waitMs, 4500);
@@ -138,11 +155,11 @@ async function result(video) {
   assert.equal(recorder.command(read, { gripperMm: 80 }), undefined);
   now += 2000; // The task checker has confirmed a stable placement.
   const before = dialogs.length;
-  assert.equal(recorder.success(), true);
+  assert.equal(recorder.outcome('success'), true);
   assert.equal(recorder.active, false);
   assert.equal(button.dataset.mode, 'busy');
   assert.equal(track.readyState, 'ended');
-  assert.equal(recorder.success(), false); // Final video data still pending.
+  assert.equal(recorder.outcome('success'), false); // Final video data still pending.
   assert.equal(recorder.command(read, { gripperMm: 30 }), undefined);
   track.onended();
   assert.equal(dialogs.length, before);
@@ -159,18 +176,83 @@ async function result(video) {
   assert.equal(success.durationMs, success.successMs);
   assert.equal(success.commandCount, 2);
   assert.equal(success.video.bytes, 5);
+  assert.equal(controlStops, 1);
+
+  for (const reason of ['item-fell', 'target-fell']) {
+    await arm();
+    recorder.command(read, { gripperMm: 25 });
+    now += 1200;
+    assert.equal(recorder.outcome(reason), true);
+    assert.equal(recorder.outcome('success'), false);
+    assert.equal(recorder.outcome(reason), false);
+    const fall = await result(true);
+    assert.equal(fall.reason, reason);
+    assert.equal(fall.durationMs, 1200);
+    assert.equal(dialogs.at(-1).querySelector('h2').textContent, 'Task failed');
+    assert.match(dialogs.at(-1).querySelector('p').textContent,
+      reason === 'item-fell' ? /object fell/ : /destination fell/);
+  }
+  assert.equal(controlStops, 3);
+
+  // No commands, frames or interactions are needed after the first action.
+  await arm();
+  now += 300000;
+  assert.equal(label(), 'Waiting');
+  recorder.command(read, { gripperMm: 25 });
+  now += 239999;
+  fireTimer(); // Simulate a delayed browser timer.
+  assert.equal(label(), 'Stop 03:59');
+  assert.equal(timer.at, now + 1);
+  now++;
+  fireTimer();
+  assert.equal(track.readyState, 'ended');
+  assert.equal(recorder.outcome('success'), false);
+  const timeout = await result(true);
+  assert.equal(timeout.reason, 'timeout');
+  assert.equal(timeout.durationMs, 240000);
+  assert.equal(timeout.waitMs, 300000);
+  assert.equal(dialogs.at(-1).querySelector('h2').textContent, 'Time limit reached');
+  assert.equal(controlStops, 4);
+
+  // The final settle frame may race the timer. At the limit, timeout wins.
+  for (const [ms, reason] of [[239999, 'success'], [240000, 'timeout'], [240150, 'timeout']]) {
+    await arm();
+    recorder.command(read, { gripperMm: 25 });
+    now += ms;
+    assert.equal(recorder.outcome('success'), true);
+    assert.equal((await result(true)).reason, reason);
+  }
+  const late = [
+    () => recorder.command(read, { gripperMm: 55 }), () => recorder.state(read()),
+    () => recorder.event('layout', {}), () => button.onclick(),
+  ];
+  for (const action of late) {
+    await arm();
+    recorder.command(read, { gripperMm: 25 });
+    now += 240005;
+    action();
+    const report = await result(true);
+    assert.equal(report.reason, 'timeout');
+    assert.equal(report.commandCount, 1);
+    assert.equal(report.events.some(e => e.type === 'layout'), false);
+  }
+  assert.equal(controlStops, 11);
 
   await arm();
   recorder.command(read, { gripperMm: 20 });
   track.readyState = 'ended';
-  assert.equal(recorder.success(), false);
+  assert.equal(recorder.outcome('success'), false);
   track.onended();
   assert.equal((await result(true)).reason, 'sharing-ended');
 
   arms = 2;
   await arm();
   recorder.command(read, { left: { gripperMm: 20 } });
-  assert.equal(recorder.success(), false);
+  assert.equal(recorder.outcome('success'), false);
+  assert.equal(recorder.outcome('target-fell'), false);
+  now += 250000;
+  fireTimer();
+  assert.equal(label(), 'Stop 04:10');
   assert.equal(button.dataset.mode, 'live');
   button.onclick();
   assert.equal((await result(true)).reason, 'manual');
@@ -183,5 +265,6 @@ async function result(video) {
   assert.equal(failed.reason, 'error');
   assert.equal(failed.commandCount, 1);
   assert.equal(failed.video.error, 'Error');
-  console.log('PASS armed capture, success auto-stop, paired downloads, manual and dual stop, disconnect and failed start');
+  assert.equal(controlStops, 11);
+  console.log('PASS armed capture, success, falls, deadline races, paired downloads, manual and dual stop, disconnect and failed start');
 })().catch(error => { console.error(error); process.exitCode = 1; });

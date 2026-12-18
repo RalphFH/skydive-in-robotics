@@ -266,6 +266,19 @@
     const leftId = bodyId('left'), rightId = bodyId('right');
     // Copy immutable metadata once. WASM memory growth can detach heap views.
     const geomBody = model.geom_bodyid.slice(), geomType = model.geom_contype.slice();
+    // The bench top is z = 0. Require every collision shape's bounding
+    // sphere to clear it by 5 mm. A tilted or overhanging prop can still
+    // have a negative body origin while part of it is above the bench.
+    function belowTable(id) {
+      const body = bodies.get(id);
+      if (body === undefined) return false;
+      const first = model.body_geomadr[body], count = model.body_geomnum[body];
+      const centers = data.geom_xpos, radii = model.geom_rbound;
+      for (let i = first; i < first + count; i++) {
+        if (centers[3 * i + 2] + radii[i] >= -.005) return false;
+      }
+      return count > 0;
+    }
     // Private scoring only. Read the last step's contacts without advancing
     // the solver or adding contact or body data to controller feedback.
     function taskContacts(itemId, targetId) {
@@ -424,6 +437,7 @@
       advance,
       paint,
       taskContacts,
+      belowTable,
       read,
       drive,
       reset,

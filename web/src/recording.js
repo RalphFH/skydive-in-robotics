@@ -1,7 +1,9 @@
 // A recording is always opt-in, local and silent. No queries to the desktop app.
 (() => {
   'use strict';
-  let current, button, getState, settings, captureToken;
+  let current, button, getState, settings, captureToken, onAutoStop;
+  const limitMs = 4 * 60 * 1000;
+  const outcomes = new Set(['success', 'item-fell', 'target-fell']);
   const elapsed = run => Math.round(performance.now() - run.armed);
   function shortTime(ms) {
     if (ms === null) return 'Not detected';
@@ -22,10 +24,16 @@
     label('Record', 'Record this simulator tab without audio');
   }
   function tick(run) {
-    const n = Math.floor((elapsed(run) - run.startMs) / 1000);
+    if (run !== current || run.report) return;
+    const ms = elapsed(run);
+    if (ms >= run.deadline) return finish(run, 'timeout');
+    const duration = ms - run.startMs;
+    const n = Math.floor(duration / 1000);
     const two = v => String(v).padStart(2, '0');
     const time = two(Math.floor(n / 60)) + ':' + two(n % 60);
     label('Stop ' + time, 'Stop recording and save · ' + time, 'live');
+    // Schedule against the original clock, even if a physics step delayed a tick.
+    run.timer = setTimeout(() => tick(run), 1000 - duration % 1000);
   }
 
   function dialog(title, message) {
@@ -55,6 +63,9 @@
       (report.startedAt || report.armedAt).replace(/[-:]/g, '').replace('.', '_');
     const notes = {
       success: 'Recording stopped automatically. ',
+      'item-fell': 'The object fell off the table. Recording stopped automatically. ',
+      'target-fell': 'The destination fell off the table. Recording stopped automatically. ',
+      timeout: 'The four-minute limit was reached. Recording stopped automatically. ',
       'sharing-ended': 'Tab sharing ended. ',
       'scene-change': 'The scene or layout changed. ',
       reset: 'The scene was reset. ',
@@ -65,7 +76,8 @@
       : report.commandCount + (report.commandCount === 1 ? ' command' : ' commands') +
         ' in ' + (report.durationMs / 1000).toFixed(1) + ' s. ' +
         (video.size ? 'Download the video and log separately.' : 'No video data was received. You can still download the log.');
-    const title = report.success ? 'Task complete' : idle ? 'No video recorded' : 'Recording ended';
+    const title = report.success ? 'Task complete' : report.reason === 'timeout' ? 'Time limit reached' :
+      report.success === false ? 'Task failed' : idle ? 'No video recorded' : 'Recording ended';
     const box = dialog(title, (notes[report.reason] || '') + summary);
     const files = box.querySelector('.trial-files');
     const list = document.createElement('dl');
@@ -139,22 +151,34 @@
 
   function finish(run, reason) {
     if (!run || run !== current || run.report) return false;
-    // A stable scene alone cannot complete an armed or interrupted recording.
-    if (reason === 'success' && (!run.started || run.recorder.state !== 'recording' ||
-        run.track.readyState !== 'live' || run.arms === 2)) return false;
-    run.report = run.log.finish(elapsed(run), reason, getState());
-    if (reason === 'success') {
-      run.report.success = true;
-      run.report.successMs = run.report.durationMs;
+    const ms = elapsed(run);
+    // A late timer must not let an over-limit placement win the race.
+    if (ms >= run.deadline && (outcomes.has(reason) || reason === 'manual')) reason = 'timeout';
+    const scored = outcomes.has(reason) || reason === 'timeout';
+    if (scored && (!run.started || run.recorder.state !== 'recording' ||
+        run.track.readyState !== 'live' || run.arms !== 1)) return false;
+    run.report = run.log.finish(ms, reason, getState());
+    if (scored) {
+      run.report.success = reason === 'success';
+      if (run.report.success) run.report.successMs = run.report.durationMs;
     }
-    clearInterval(run.timer);
+    clearTimeout(run.timer);
     label('Saving…', 'Preparing downloads', 'busy');
     if (run.recorder.state !== 'inactive') run.recorder.stop();
     release(run.stream);
     clearHandle();
+    if (scored) onAutoStop?.();
     // An armed recorder never emits a stop event if start() was not called.
     if (!run.started) complete(run);
     return true;
+  }
+
+  // A command or feedback frame may arrive before the scheduled clock tick.
+  function logTime(run) {
+    const ms = elapsed(run);
+    if (ms < run.deadline) return ms;
+    finish(run, 'timeout');
+    return null;
   }
 
   // The simulator calls this after validating the action and before applying
@@ -162,7 +186,8 @@
   function command(read, action) {
     if (!live()) return;
     const run = current;
-    const ms = elapsed(run);
+    const ms = logTime(run);
+    if (ms === null) return;
     if (run.started) {
       run.log.command(ms, read, action);
       return;
@@ -183,7 +208,7 @@
       finish(run, 'error');
       return;
     }
-    run.timer = setInterval(() => tick(run), 500);
+    if (run.arms === 1) run.deadline = ms + limitMs;
     tick(run);
     return true; // Only the command that started the recording resets the task checker.
   }
@@ -221,7 +246,7 @@
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       const run = {
         recorder, stream, track, chunks: [], tabVerified: !!verify, started: false,
-        armed: performance.now(), log: createTrialLog(getState(), settings()),
+        armed: performance.now(), deadline: Infinity, log: createTrialLog(getState(), settings()),
       };
       track.onended = () => finish(run, 'sharing-ended');
       if (verify) track.addEventListener('capturehandlechange', () => {
@@ -249,9 +274,10 @@
     }
   }
 
-  function bind(anchor, readState, readSettings) {
+  function bind(anchor, readState, readSettings, stopControls) {
     getState = readState;
     settings = readSettings;
+    onAutoStop = stopControls;
     button = document.createElement('button');
     button.type = 'button';
     button.id = 'recordTrial';
@@ -270,9 +296,15 @@
     bind,
     get active() { return !!live(); },
     command,
-    success() { return finish(current, 'success'); },
-    state(value) { if (live()) current.log.state(elapsed(current), value); },
-    event(type, data) { if (live()) current.log.event(elapsed(current), type, data); },
+    outcome(reason) { return outcomes.has(reason) && finish(current, reason); },
+    state(value) {
+      const ms = live() ? logTime(current) : null;
+      if (ms !== null) current.log.state(ms, value);
+    },
+    event(type, data) {
+      const ms = live() ? logTime(current) : null;
+      if (ms !== null) current.log.event(ms, type, data);
+    },
     interrupt(reason) { if (live()) finish(current, reason); },
   };
 })();

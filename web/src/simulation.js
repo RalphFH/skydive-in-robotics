@@ -84,7 +84,7 @@
     }
   }
 
-  window.createSimulation = function (mj, onState, onInterrupt = () => {}, onSuccess) {
+  window.createSimulation = function (mj, onState, onInterrupt = () => {}, onOutcome) {
     let config = tasks[0],
       controls = { joint: false, ee: true };
     const view = SkyViewport(config);
@@ -138,9 +138,10 @@
       // Keep scoring private and independent of the feedback change filter.
       if (score) {
         try {
-          if (score(model.tcp.p, elapsed)) {
+          const reason = score(model.tcp.p, elapsed);
+          if (reason) {
             score = null;
-            onSuccess();
+            onOutcome(reason);
           }
         } catch (error) {
           score = null;
@@ -194,9 +195,9 @@
         recordingStarted = recorder.command(getState, target) === true;
       });
       // Never carry a lift from a previous attempt into a new recording.
-      if (onSuccess && (!attempted || recordingStarted)) {
+      if (onOutcome && (!attempted || recordingStarted)) {
         attempted = true;
-        score = window.createTaskSuccess(config, view.objects(), physics);
+        score = window.createTaskScorer(config, view.objects(), physics);
       }
     }
     function execute(q, gap, input) {
@@ -350,6 +351,8 @@
     }
     restart();
     requestAnimationFrame(loop);
-    return { view, api, manual };
+    // The recorder can end the attempt on its own clock while the object
+    // is still settling. Do not announce a second result after the deadline.
+    return { view, api, manual, endAttempt() { score = null; } };
   };
 })();
